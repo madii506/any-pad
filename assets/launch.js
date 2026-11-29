@@ -23,7 +23,7 @@
     $('#nCnt').textContent = name.length + '/32'; $('#tCnt').textContent = t.length + '/10';
     $('#pvTick').textContent = '$' + (t || 'TOKEN'); $('#pvName').textContent = name || 'My coin';
     const th = S.thing, u = img(), pic = $('#pvPic'); pic.innerHTML = '';
-    if (u) { const i = new Image(); i.src = u; i.alt = ''; i.onerror = () => { pic.textContent = '?'; }; pic.append(i); } else if (th) { const i = new Image(); i.alt = ''; i.src = '/img/p/' + (th.id.startsWith('m-') ? 'coins' : th.id) + '.png'; pic.append(i); } else pic.append(ANYI.canvas('box', 60));
+    if (u) { const i = new Image(); i.src = u; i.alt = ''; i.onerror = () => { pic.textContent = '?'; }; pic.append(i); } else if (th) { const i = new Image(); i.alt = ''; i.src = A.pic(th); pic.append(i); } else pic.append(ANYI.canvas('box', 60));
     $('#pvIcon').innerHTML = ''; if (th) $('#pvIcon').append(ANYI.el(th, 44));
     $('#pvThing').textContent = th ? th.name : 'Pick something';
     $('#pvHow').innerHTML = th ? (th.held ? `<span class="held">Held for real</span> as ${esc(th.held.symbol)} · ${px(th.price)} per ${esc(per(th))}` : `<span class="counted">Counted</span> in ${esc(label(th))} · ${px(th.price)} per ${esc(per(th))}`) : 'Search, pick from the shelf, or paste a mint';

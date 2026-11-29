@@ -157,24 +157,46 @@ window.ANYI = (() => {
   // Always an <img>, so the icon survives being copied as HTML; a logo that fails falls back to a drawn one.
   const cache = {};
   function src(key, px, o = {}) { const k = [key, px, o.sym || '', o.color || '', o.letter || ''].join('|'); return cache[k] || (cache[k] = canvas(key, px, o).toDataURL()); }
+  // a coin, a share or a currency is only ever shown by its real logo or flag. Where that can't load, a plain grey disc
+  // with its ticker or ISO code stands in: a label, never a made-up symbol.
+  const tick = t => String((t.cat === 'stocks' ? t.id : t.unit) || t.id || '?').replace(/^\$/, '').toUpperCase().slice(0, 4);
+  const PLAIN = '#c9ced6', real = t => !!t && (!!t.logo || t.cat === 'money' || t.cat === 'stocks' || t.cat === 'crypto' || t.cat === 'memes' || t.cat === 'coins') && t.cat !== 'metals';
   function el(t, px) {
     const wrap = document.createElement('span'); wrap.className = 'ti'; wrap.style.width = wrap.style.height = px + 'px';
     const i = new Image(); i.alt = ''; i.width = i.height = px; i.decoding = 'async';
-    if (t.logo && t.cat !== 'metals') { i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.className = 'tl'; i.dataset.fk = t.cat === 'stocks' ? 'chart' : 'coin'; i.dataset.fl = (t.unit || '?').slice(0, 3); i.dataset.px = px; i.setAttribute('onerror', 'ANYI.fb(this)'); i.src = t.logo; }
-    else if (t.cat === 'money') { i.className = 'td'; i.src = src('coin', px, { letter: (t.unit || '').slice(0, 3), color: '#c9ced6' }); }   // no single flag: its ISO code, never a made-up symbol
-    else { i.className = 'td'; i.src = src(t.icon || 'coin', px, { sym: t.sym, color: t.color, letter: t.icon === 'coin' && t.unit ? t.unit.slice(0, 3) : null }); }
+    if (t.logo && t.cat !== 'metals') { i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.className = 'tl'; i.dataset.fl = tick(t); i.dataset.px = px; i.setAttribute('onerror', 'ANYI.fb(this)'); i.src = t.logo; }
+    else if (real(t)) { i.className = 'td'; i.src = src('coin', px, { letter: tick(t), color: PLAIN }); }
+    else { i.className = 'td'; i.src = src(t.icon || 'coin', px, { sym: t.sym, color: t.color }); }
     wrap.append(i); return wrap;
   }
-  function fb(i) { i.removeAttribute('onerror'); i.className = 'td'; i.src = src(i.dataset.fk || 'coin', +i.dataset.px || 32, { letter: i.dataset.fk === 'coin' ? i.dataset.fl : null }); }
-  // on a canvas: a thing's real logo (stocks, tokens, flags) clipped round once it has loaded, the drawn object until then
+  function fb(i) { i.removeAttribute('onerror'); i.className = 'td'; i.src = src('coin', +i.dataset.px || 32, { letter: i.dataset.fl || '?', color: PLAIN }); }
+  // on a canvas: a thing's real logo (stocks, tokens, flags) clipped round once it has loaded; nothing while it loads
   const imgs = {};
   function logoImg(t) { if (!t || !t.logo || t.cat === 'metals') return null; let im = imgs[t.logo];
-    if (!im) { im = imgs[t.logo] = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.onerror = () => { im.bad = true; }; im.src = t.logo; }
+    if (!im) { im = imgs[t.logo] = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.onload = () => { if (im.at == null) im.at = performance.now(); }; im.onerror = () => { im.bad = true; }; im.src = t.logo; }
     return im.complete && im.naturalWidth && !im.bad ? im : null; }
   function drawT(x, t, cx, cy, size, opt = {}) { const im = logoImg(t);
-    if (im) { const r = size * .42; x.save(); x.translate(cx, cy); if (opt.rot) x.rotate(opt.rot); x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.save(); x.clip(); x.drawImage(im, -r, -r, r * 2, r * 2); x.restore();
+    if (im) { if (im.at == null) im.at = 0; const r = size * .42, fade = Math.min(1, (performance.now() - im.at) / 220); x.save(); if (fade < 1) x.globalAlpha *= fade; x.translate(cx, cy); if (opt.rot) x.rotate(opt.rot); x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.save(); x.clip(); x.drawImage(im, -r, -r, r * 2, r * 2); x.restore();
       x.lineWidth = Math.max(1, size * .035); x.strokeStyle = 'rgba(15,19,17,.55)'; x.stroke(); x.restore(); return; }
-    if (t && t.cat === 'money') return draw(x, 'coin', cx, cy, size, { rot: opt.rot, letter: (t.unit || '').slice(0, 3), color: '#c9ced6' });
-    draw(x, (t && t.icon) || 'coin', cx, cy, size, { sym: t && t.sym, color: t && t.color, letter: t && t.icon === 'coin' && t.unit ? t.unit.slice(0, 3) : null, ...opt }); }
-  return { draw, drawT, logoImg, canvas, el, fb, src, star, shade, keys: Object.keys(D) };
+    if (t && t.logo && t.cat !== 'metals' && !imgs[t.logo].bad) return;   // still loading
+    if (real(t)) return draw(x, 'coin', cx, cy, size, { rot: opt.rot, letter: tick(t), color: PLAIN });
+    draw(x, (t && t.icon) || 'coin', cx, cy, size, { sym: t && t.sym, color: t && t.color, ...opt }); }
+  // real coins, shares and currencies for the scenes that aren't about one thing (the intro, the drifting background,
+  // the lanes): their own logos from Jupiter and xStocks, and the self-hosted flags. Same shape as the catalog's things.
+  const JI = 'https://static.datapi.jup.ag/token-icons/', RX = 'https://xstocks-metadata.backed.fi/logos/tokens/', FL = '/img/f/';
+  const REAL = [['btc', 'crypto', 'BTC', 'Bitcoin'], ['usd', 'money', 'USD', 'US Dollar', FL + 'us.png'], ['nvda', 'stocks', 'share', 'NVIDIA', RX + 'NVDAx.png'], ['sol', 'crypto', 'SOL', 'Solana'], ['jpy', 'money', 'JPY', 'Japanese Yen', FL + 'jp.png'], ['tsla', 'stocks', 'share', 'Tesla', RX + 'TSLAx.png'],
+    ['bonk', 'memes', 'BONK', 'BONK'], ['eur', 'money', 'EUR', 'Euro', FL + 'eu.png'], ['aapl', 'stocks', 'share', 'Apple', RX + 'AAPLx.png'], ['eth', 'crypto', 'ETH', 'Ether'], ['gbp', 'money', 'GBP', 'British Pound', FL + 'gb.png'], ['spy', 'stocks', 'share', 'S&P 500', RX + 'SPYx.png'],
+    ['wif', 'memes', 'WIF', 'dogwifhat'], ['cny', 'money', 'CNY', 'Chinese Yuan', FL + 'cn.png'], ['msft', 'stocks', 'share', 'Microsoft', RX + 'MSFTx.png'], ['jup', 'crypto', 'JUP', 'Jupiter'], ['inr', 'money', 'INR', 'Indian Rupee', FL + 'in.png'], ['amzn', 'stocks', 'share', 'Amazon', RX + 'AMZNx.png'],
+    ['popcat', 'memes', 'POPCAT', 'Popcat'], ['chf', 'money', 'CHF', 'Swiss Franc', FL + 'ch.png'], ['googl', 'stocks', 'share', 'Alphabet', RX + 'GOOGLx.png'], ['brl', 'money', 'BRL', 'Brazilian Real', FL + 'br.png'], ['meta', 'stocks', 'share', 'Meta', RX + 'METAx.png'], ['krw', 'money', 'KRW', 'South Korean Won', FL + 'kr.png']]
+    .map(([id, cat, unit, name, logo]) => ({ id, cat, unit, name, logo: logo || null }));
+  // a token's logo starts as Raydium's small copy and swaps to Jupiter's sharper one once that has loaded (one call per visit)
+  const MINT = { btc: 'cbbtcf3aa214zXHbiAZQwf4122FBYbraNdFqgw4iMij', sol: 'So11111111111111111111111111111111111111112', bonk: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263', eth: '7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs', wif: 'EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm', jup: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN', popcat: '7GCihgDB8fe6KNjn2MYtkzZcRjQy3t9GHdC8uHYmW2hr' };
+  for (const t of REAL) if (MINT[t.id]) t.logo = 'https://img-v1.raydium.io/icon/' + MINT[t.id] + '.png';
+  let icons = null;
+  function warm() { if (icons) return icons; REAL.forEach(t => t.logo && logoImg(t));
+    return icons = fetch('https://lite-api.jup.ag/tokens/v2/search?query=' + Object.values(MINT).join(',')).then(r => r.json())
+      .then(arr => Promise.all((Array.isArray(arr) ? arr : []).map(j => { const t = REAL.find(t => MINT[t.id] === j.id); if (!t || !j.icon || !j.icon.startsWith(JI)) return null;
+        return new Promise(res => { const im = new Image(); im.referrerPolicy = 'no-referrer'; im.onload = () => { im.at = 0; imgs[j.icon] = im; t.logo = j.icon; res(); }; im.onerror = res; setTimeout(res, 5000); im.src = j.icon; }); })))
+      .catch(() => { }); }
+  return { draw, drawT, logoImg, canvas, el, fb, src, star, shade, tick, REAL, warm, keys: Object.keys(D).filter(k => k !== 'btc' && k !== 'note') };
 })();

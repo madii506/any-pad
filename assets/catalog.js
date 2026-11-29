@@ -13,6 +13,7 @@
   const cad = t => { const s = t.src || ''; return /live/i.test(s) ? 'live' : /daily/i.test(s) ? 'daily' : /quarter/i.test(s) ? 'quarterly' : /year/i.test(s) ? 'yearly' : s ? 'monthly' : '—'; };
   const chg = t => t.change == null || !isFinite(t.change) ? '' : `<span class="chg ${t.change >= 0 ? 'up' : 'dn'}">${t.change >= 0 ? '+' : ''}${t.change.toFixed(Math.abs(t.change) < 10 ? 2 : 1)}%</span>`;
   const icon = (t, s) => ANYI.el(t, s).outerHTML;
+  const TRIO = { money: ['usd', 'eur', 'jpy'], stocks: ['nvda', 'aapl', 'tsla'], crypto: ['btc', 'eth', 'jup'], memes: ['bonk', 'wif', 'popcat'] };
   const SORTS = { pop: (a, b) => popr(a) - popr(b) || a.name.localeCompare(b.name), name: (a, b) => a.name.localeCompare(b.name),
     hi: (a, b) => (b.price ?? -1) - (a.price ?? -1), lo: (a, b) => (a.price ?? Infinity) - (b.price ?? Infinity),
     move: (a, b) => Math.abs(b.change ?? 0) - Math.abs(a.change ?? 0) || popr(a) - popr(b), shelf: (a, b) => ORDER.indexOf(a.cat) - ORDER.indexOf(b.cat) || popr(a) - popr(b) };
@@ -28,15 +29,17 @@
     const t0 = performance.now(), go = T => { const k = Math.min(1, (T - t0) / 520), e = 1 - Math.pow(1 - k, 3), v = from + (to - from) * e; el.textContent = fmt(k < 1 ? v : to); if (k < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }
   const priceHTML = t => { if (t.thin) return `<span class="pv thin">thin market</span>`; const v = val(t); return `<span class="pv" data-pv="${t.id}" data-v="${v ?? ''}">${fmt(v)}</span><span class="pb">${esc(baseU())}</span>`; };
   function chips() { const row = $('#cinChips'), c = S.c; const list = BASES.filter(([k]) => k === 'usd' || k === 'sol' || (c && c.by[k])); if (!BASES.some(([k]) => k === S.base) && bThing()) list.push([S.base, bThing().name]);
-    row.innerHTML = list.map(([k, n]) => { const t = c && c.by[k], ic = k === 'usd' ? '<span class="sym">$</span>' : k === 'sol' ? '<span class="sym sol">◎</span>' : t ? icon(t, 20) : '';
+    row.innerHTML = list.map(([k, n]) => { const t = c && (k === 'sol' ? { id: 'sol', cat: 'crypto', unit: 'SOL', logo: c.sol && c.sol.logo } : c.by[k]), ic = t ? icon(t, 20) : '';
       return `<button type="button" class="${k === S.base ? 'on' : ''}" data-b="${esc(k)}">${ic}${esc(n)}</button>`; }).join(''); }
   function setBase(k) { if (k === S.base) return; S.base = k; chips(); repaint(true); tape(); count(); drawCmp(); sync(); }
 
   // ---------------------------------------------------------------- the shelves along the top
   function shelves() { const row = $('#cshelves'), c = S.c;
     row.innerHTML = ORDER.map((k, i) => { const v = SHELF[k], all = c.things.filter(t => t.cat === k), live = all.filter(t => t.price != null).length;
-      return `<button type="button" class="card shelfc${S.cat === k ? ' on' : ''}" data-c="${k}" style="--i:${i}"><span class="ic" data-k="${v.icon}"></span><b>${esc(CATS[k])}</b><small><em data-n="${all.length}">0</em> things · ${esc(v.how)}</small><i class="lv" style="--p:${all.length ? live / all.length : 0}"></i></button>`; }).join('');
-    $$('.shelfc .ic', row).forEach(sp => sp.replaceWith(ANYI.canvas(sp.dataset.k, 38, sp.dataset.k === 'note' ? { sym: '$' } : sp.dataset.k === 'coin' ? { color: '#e3c06a' } : {})));
+      // shelves of coins, shares and currencies show three of their own real logos or flags; the rest their drawn object
+      const trio = TRIO[k] && TRIO[k].map(id => c.by[id]).filter(Boolean), ic = trio && trio.length ? `<span class="trio">${trio.map(t => icon(t, 28)).join('')}</span>` : `<span class="ic" data-k="${v.icon}"></span>`;
+      return `<button type="button" class="card shelfc${S.cat === k ? ' on' : ''}" data-c="${k}" style="--i:${i}">${ic}<b>${esc(CATS[k])}</b><small><em data-n="${all.length}">0</em> things · ${esc(v.how)}</small><i class="lv" style="--p:${all.length ? live / all.length : 0}"></i></button>`; }).join('');
+    $$('.shelfc .ic', row).forEach(sp => sp.replaceWith(ANYI.canvas(sp.dataset.k, 38)));
     $$('em[data-n]', row).forEach(e => countUp(e, +e.dataset.n));
     row.onclick = e => { const b = e.target.closest('.shelfc'); if (!b) return; S.cat = S.cat === b.dataset.c ? 'all' : b.dataset.c; note(); draw(); sync(); }; }
   const note = () => { const v = SHELF[S.cat], el = $('#cnote'); $$('.shelfc').forEach(b => b.classList.toggle('on', b.dataset.c === S.cat));

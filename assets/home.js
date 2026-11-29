@@ -4,6 +4,7 @@
   const after = fn => { if (window.ANY_INTRO && !window.ANY_INTRO_DONE) addEventListener('any:intro', fn, { once: true }); else fn(); };
   const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const INK = '#f2f1ec', SAGE = '#a9bfae', GOLD = '#e3c06a', BG = '#0f1311';
+  const SOLT = ANYI.REAL.find(t => t.id === 'sol'); ANYI.warm();   // SOL is always its real logo, never a drawn coin
 
   // ---------------------------------------------------------------- the headline's last word: anything, then one thing after another
   const sw = $('#sw'), WORDS = ['anything.', 'gold.', 'eggs.', 'oil.', 'the yen.', 'Tesla.', 'cocoa.', 'BONK.', 'a house.', 'copper.', 'anything.'];
@@ -111,11 +112,11 @@
       x.font = '500 11px JB'; x.fillStyle = SAGE; x.fillText('PAIR IT TO', bx + 16, by + 24); x.font = '500 16px IN'; x.fillStyle = INK; x.fillText(wd.slice(0, n), bx + 104, by + 26);
       if ((t * 2 | 0) % 2) x.fillRect(bx + 106 + x.measureText(wd.slice(0, n)).width, by + 12, 2, 18);
       if (u > .55) { const a = clamp((u - .55) * 5); x.globalAlpha = a; x.fillStyle = '#1b221e'; x.beginPath(); x.roundRect(bx, by + 50 + (1 - a) * 6, bw, 46, 14); x.fill();
-        { const c = catalog.last, tt = c && c.by[['eggs', 'gold', 'jpy', 'bonk'][i]]; if (tt) ANYI.drawT(x, tt, bx + 24, by + 73 + (1 - a) * 6, 26); else ANYI.draw(x, ['egg', 'gold', 'coin', 'coin'][i], bx + 24, by + 73 + (1 - a) * 6, 26); } x.font = '600 13px IN'; x.fillStyle = INK; x.fillText(['Eggs', 'Gold', 'Japanese Yen', 'BONK'][i], bx + 46, by + 70 + (1 - a) * 6);
+        { const c = catalog.last, tt = c && c.by[['eggs', 'gold', 'jpy', 'bonk'][i]]; if (tt) ANYI.drawT(x, tt, bx + 24, by + 73 + (1 - a) * 6, 26); else if (i < 2) ANYI.draw(x, ['egg', 'gold'][i], bx + 24, by + 73 + (1 - a) * 6, 26); } x.font = '600 13px IN'; x.fillStyle = INK; x.fillText(['Eggs', 'Gold', 'Japanese Yen', 'BONK'][i], bx + 46, by + 70 + (1 - a) * 6);
         x.font = '500 10px JB'; x.fillStyle = SAGE; x.fillText(['DOZENS', 'GRAMS', 'JPY', 'BONK'][i], bx + 46, by + 85 + (1 - a) * 6); x.globalAlpha = 1; } },
     stamp(x, w, h, t) { const u = (t % 3) / 3, cx = w / 2, cy = h * .52, cw = w * .62, ch = 76;
       x.fillStyle = '#1b221e'; x.strokeStyle = 'rgba(242,241,236,.2)'; x.lineWidth = 1.2; x.beginPath(); x.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, 14); x.fill(); x.stroke();
-      ANYI.draw(x, 'coin', cx - cw / 2 + 32, cy, 40, { color: '#f2c94c', letter: '$E' }); x.font = '600 14px SG'; x.fillStyle = INK; x.fillText('$EGGS', cx - cw / 2 + 58, cy - 4); x.font = '500 10px JB'; x.fillStyle = SAGE; x.fillText('ONE SIGNATURE', cx - cw / 2 + 58, cy + 12);
+      ANYI.draw(x, 'coin', cx - cw / 2 + 32, cy, 40, { color: GOLD }); x.font = '600 14px SG'; x.fillStyle = INK; x.fillText('Your coin', cx - cw / 2 + 58, cy - 4); x.font = '500 10px JB'; x.fillStyle = SAGE; x.fillText('ONE SIGNATURE', cx - cw / 2 + 58, cy + 12);
       // the tag on a string
       x.strokeStyle = 'rgba(242,241,236,.4)'; x.beginPath(); x.moveTo(cx + cw / 2 - 8, cy - ch / 2 + 10); x.quadraticCurveTo(cx + cw / 2 + 14, cy - ch / 2 - 10, cx + cw / 2 + 18, cy - ch / 2 - 24); x.stroke(); ANYI.draw(x, 'egg', cx + cw / 2 + 20, cy - ch / 2 - 36, 26);
       const s = u < .3 ? 0 : u < .42 ? (u - .3) / .12 : 1, sc = u < .42 ? 2.2 - 1.2 * ease(s) : 1 + .08 * Math.max(0, 1 - (u - .42) * 8);
@@ -150,11 +151,12 @@
   })();
 
   // ---------------------------------------------------------------- the two lanes
-  const lane = (id, held) => { const cv = $(id); if (!cv) return; const keys = held ? ['coin', 'gold', 'chart', 'btc', 'note'] : ['egg', 'coffee', 'gas', 'note', 'banana'];
-    loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, y = h * .5;
+  // the things on each lane are the real ones from the shelf (logos and flags); before the catalog is in, only the drawn groceries
+  const lane = (id, held) => { const cv = $(id); if (!cv) return; const ids = held ? ['usd', 'gold', 'tsla', 'btc', 'bonk'] : ['eggs', 'coffee', 'gas', 'jpy', 'bacon'], dk = held ? [null, 'gold', null, null, null] : ['egg', 'coffee', 'gas', null, 'bacon'];
+    loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, y = h * .5, c = catalog.last;
       x.strokeStyle = 'rgba(242,241,236,.25)'; x.setLineDash([4, 6]); x.beginPath(); x.moveTo(w * .1, y); x.lineTo(w * .9, y); x.stroke(); x.setLineDash([]);
-      // SOL in
-      x.fillStyle = '#1b221e'; x.beginPath(); x.arc(w * .1, y, 22, 0, 7); x.fill(); x.font = '600 11px JB'; x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SOL', w * .1, y);
+      // SOL in: its own logo once it has loaded, the word until then
+      x.fillStyle = '#1b221e'; x.beginPath(); x.arc(w * .1, y, 22, 0, 7); x.fill(); x.font = '600 11px JB'; x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SOL', w * .1, y); ANYI.drawT(x, SOLT, w * .1, y, 52); x.textAlign = 'center'; x.textBaseline = 'middle';
       // the middle station
       const mx = w * .5; x.fillStyle = '#0a0d0c'; x.strokeStyle = held ? 'rgba(95,211,141,.5)' : 'rgba(227,192,106,.5)'; x.lineWidth = 1.4; x.beginPath(); x.roundRect(mx - 52, y - 18, 104, 36, 18); x.fill(); x.stroke();
       x.fillStyle = held ? '#5fd38d' : GOLD; x.font = '600 10.5px JB'; x.fillText(held ? 'JUPITER SWAP' : 'USDC, SET ASIDE', mx, y + 1);
@@ -163,7 +165,7 @@
       // things travelling down the lane: SOL dots before the station, the thing after it
       for (let i = 0; i < 4; i++) { const p = (t * .22 + i / 4) % 1, xx = w * .12 + (bx - w * .12) * p;
         if (xx < mx - 54) { x.fillStyle = SAGE; x.beginPath(); x.arc(xx, y, 4, 0, 7); x.fill(); }
-        else if (xx > mx + 54) { const k = keys[i % keys.length]; ANYI.draw(x, k, xx, y - 4 - Math.sin(p * Math.PI) * 10, 24, { sym: '¥', color: '#d99a46' }); } }
+        else if (xx > mx + 54) { const j = (Math.floor(t * .22 + i / 4) * 4 + i) % ids.length, th = c && c.by[ids[j]], yy = y - 4 - Math.sin(p * Math.PI) * 10; if (th) ANYI.drawT(x, th, xx, yy, 26); else if (dk[j]) ANYI.draw(x, dk[j], xx, yy, 24); } }
       if (!held) { x.font = '600 12px JB'; x.fillStyle = GOLD; x.fillText('= 3,104 dozen eggs', bx - 60, y + 48); x.font = '500 9.5px JB'; x.fillStyle = 'rgba(242,241,236,.45)'; x.fillText('EXAMPLE', bx - 60, y + 64); }
       else { x.font = '600 12px JB'; x.fillStyle = '#5fd38d'; x.fillText('the real token', bx - 50, y + 48); }
       x.textAlign = 'left'; x.textBaseline = 'alphabetic'; }); };
@@ -275,10 +277,10 @@
         else { o.x += (tx - o.x) * Math.min(1, dt * 8); o.y += (ty - o.y) * Math.min(1, dt * 8); o.r *= Math.pow(.02, dt); if (o.bounce > 0) o.bounce = Math.max(0, o.bounce - dt * 4); }
         ANYI.drawT(x, o.th, o.x, o.y - (o.bounce ? Math.sin(o.bounce * Math.PI) * 6 : 0), s, { rot: o.r * .15 }); });
       S.objs = S.objs.filter(o => { if (!o.gone) return true; o.vy += 300 * dt; o.y += o.vy * dt; o.a = (o.a ?? 1) - dt * 2; if (o.a <= 0) return false; x.globalAlpha = Math.max(0, o.a); ANYI.drawT(x, o.th, o.x, o.y, s); x.globalAlpha = 1; return true; });
-      // the 1%: small gold coins dropping onto the top of the pile, one trade at a time
+      // the 1%: SOL dropping onto the top of the pile, one trade at a time
       S.fees = S.fees || []; if (!RM && S.want && Math.random() < dt * 2.4) S.fees.push({ x: w / 2 + (Math.random() - .5) * s * 3, y: -16, vy: 40 });
       const top = sl.length ? Math.min(...sl.map(p => p[1])) - s * .6 : h - 60;
-      S.fees = S.fees.filter(f => { f.vy += 900 * dt; f.y += f.vy * dt; if (f.y > top) return false; ANYI.draw(x, 'coin', f.x, f.y, s * .5, { color: '#e3c06a' }); return true; });
+      S.fees = S.fees.filter(f => { f.vy += 900 * dt; f.y += f.vy * dt; if (f.y > top) return false; ANYI.drawT(x, SOLT, f.x, f.y, s * .55); return true; });
     }); })();
 
   // ---------------------------------------------------------------- facts: real numbers about the mechanic, counted up once they show
@@ -320,7 +322,6 @@
         x.fillStyle = '#212924'; x.strokeStyle = 'rgba(242,241,236,.3)'; x.beginPath(); x.moveTo(ex0 - pw / 2, pyy); x.quadraticCurveTo(ex0, pyy + 34, ex0 + pw / 2, pyy); x.closePath(); x.fill(); x.stroke();
         x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(ex0, ey0, 4, 0, 7); x.fill(); return pyy; };
       const lp = pan(lx, ly, -1), rp = pan(rx, ry, 1);
-      const da = { sym: S.a.sym, color: S.a.color, letter: (S.a.icon || 'coin') === 'coin' ? String(S.a.unit || '').slice(0, 3) : null }, db = { sym: S.b.sym, color: S.b.color, letter: (S.b.icon || 'coin') === 'coin' ? String(S.b.unit || '').slice(0, 3) : null };
       // left: one of A. right: a heap of B (one object stands for many when the number is big)
       const fallA = (1 - ease(S.drop)) * 120; ANYI.drawT(x, S.a, lx, lp - sz * .42 - fallA, sz, { rot: Math.sin(t * 1.6) * .05 });
       const n = S.r >= 1 ? Math.max(1, Math.min(15, Math.round(Math.log10(1 + S.r) * 4.5))) : 1, bs = S.r >= 1 ? sz * .62 : sz * Math.max(.38, Math.pow(S.r, .18) * .7);
@@ -332,7 +333,7 @@
   (() => { const cv = $('#fCv'); if (!cv) return; const steps = $$('.fstep'), bar = $('#fBar'), S = { p: 0, tp: 0 };
     const read = () => { const mid = innerHeight * .55; let p = 0; steps.forEach(s => { const r = s.getBoundingClientRect(); p += clamp((mid - r.top) / r.height); }); S.tp = Math.min(3.999, p); const on = Math.min(3, Math.floor(S.tp)); steps.forEach((s, i) => s.classList.toggle('on', i === on)); bar.style.width = (S.tp / 4 * 100).toFixed(1) + '%'; };
     addEventListener('scroll', read, { passive: true }); addEventListener('resize', read); read();
-    const sol = { color: '#a9bfae', letter: 'SOL' }, gold = { color: '#e3c06a' };
+    const coin = (x, X, Y, s) => ANYI.drawT(x, SOLT, X, Y, s * 1.08);   // SOL, as its own logo
     const vis = (p, i) => clamp(1 - Math.max(0, i - p) / .18) * clamp(1 - Math.max(0, p - (i + 1)) / .18);
     const label = (x, t, X, Y) => { x.font = '500 10.5px JB'; x.fillStyle = '#6c776f'; x.fillText(t, X, Y); };
     loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000; S.p += (S.tp - S.p) * Math.min(1, dt * 5); const p = S.p, cx = w / 2, cy = h / 2, u = i => clamp(p - i);
@@ -344,12 +345,12 @@
         x.strokeStyle = '#e3c06a'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 60; i++) { const q = i / 60 * q0; i ? x.lineTo(L + (R - L) * q, f(q)) : x.moveTo(L, f(0)); } x.stroke(); x.lineWidth = 1;
         const dx = L + (R - L) * q0, dy = f(q0); x.fillStyle = 'rgba(227,192,106,.22)'; x.beginPath(); x.arc(dx, dy, 10 + Math.sin(t * 5) * 3, 0, 7); x.fill(); x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(dx, dy, 5, 0, 7); x.fill();
         // SOL coins pour in from the left as the buy
-        for (let i = 0; i < 6; i++) { const k = (t * .7 + i / 6) % 1, sx = L - 30 + (dx - L + 30) * k, sy = B - 40 - Math.sin(k * Math.PI) * 60 + (dy - B + 40) * k * k; x.globalAlpha = a * Math.sin(k * Math.PI); ANYI.draw(x, 'coin', sx, sy, 26, sol); }
+        for (let i = 0; i < 6; i++) { const k = (t * .7 + i / 6) % 1, sx = L - 30 + (dx - L + 30) * k, sy = B - 40 - Math.sin(k * Math.PI) * 60 + (dy - B + 40) * k * k; x.globalAlpha = a * Math.sin(k * Math.PI); coin(x, sx, sy, 26); }
         x.globalAlpha = a; x.fillStyle = '#5fd38d'; x.font = '600 13px JB'; x.fillText('BUY  2.00 SOL', dx + 16, dy - 14); label(x, 'YOUR COIN’S BONDING CURVE', L, B + 22); x.restore(); }
       // 1 · one in a hundred lifts out and drops into the vault
       a = vis(p, 1); if (a > 0) { x.save(); x.globalAlpha = a; const g = Math.min(w * .42, h * .62) / 10, gx = w * .3 - g * 5, gy = cy - g * 5, k = ease(u(1)), vx = w * .74, vy = cy + 10;
         for (let i = 0; i < 100; i++) { const r = (i / 10) | 0, c = i % 10, X = gx + c * g + g / 2, Y = gy + r * g + g / 2; if (i === 34) continue; x.fillStyle = 'rgba(169,191,174,' + (.55 - k * .3) + ')'; x.beginPath(); x.arc(X, Y, g * .34, 0, 7); x.fill(); }
-        const sx = gx + 4 * g + g / 2, sy = gy + 3 * g + g / 2, hx = sx + (vx - sx) * k, hy = sy + (vy - 30 - sy) * k - Math.sin(k * Math.PI) * 80; ANYI.draw(x, 'coin', hx, hy, g * 1.1 + k * 10, gold);
+        const sx = gx + 4 * g + g / 2, sy = gy + 3 * g + g / 2, hx = sx + (vx - sx) * k, hy = sy + (vy - 30 - sy) * k - Math.sin(k * Math.PI) * 80; coin(x, hx, hy, g * 1.1 + k * 10);
         // the vault
         x.fillStyle = '#212924'; x.strokeStyle = 'rgba(242,241,236,.3)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(vx - 62, vy - 48, 124, 110, 14); x.fill(); x.stroke();
         x.strokeStyle = '#e3c06a'; x.beginPath(); x.arc(vx, vy + 6, 22, 0, 7); x.stroke(); for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + t * .6; x.beginPath(); x.moveTo(vx + Math.cos(an) * 14, vy + 6 + Math.sin(an) * 14); x.lineTo(vx + Math.cos(an) * 20, vy + 6 + Math.sin(an) * 20); x.stroke(); }
@@ -359,7 +360,7 @@
         x.strokeStyle = 'rgba(242,241,236,.2)'; x.lineWidth = 2; x.beginPath(); x.moveTo(L, y - 26); x.lineTo(R, y - 26); x.moveTo(L, y + 26); x.lineTo(R, y + 26); x.stroke(); x.lineWidth = 1;
         x.fillStyle = '#1b221e'; x.strokeStyle = '#e3c06a'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(mx - 64, y - 52, 128, 104, 16); x.fill(); x.stroke(); x.lineWidth = 1;
         x.font = '600 13px JB'; x.fillStyle = '#e3c06a'; x.textAlign = 'center'; x.fillText('JUPITER', mx, y + 4); x.font = '500 10px JB'; x.fillStyle = '#6c776f'; x.fillText('ONE SWAP PER THING', mx, y + 22); x.textAlign = 'left';
-        for (let i = 0; i < 7; i++) { const k = (t * .35 + i / 7) % 1, X = L + (R - L) * k; if (Math.abs(X - mx) < 70) continue; const before = X < mx; ANYI.draw(x, before ? 'coin' : 'egg', X, y, 30, before ? sol : {}); }
+        for (let i = 0; i < 7; i++) { const k = (t * .35 + i / 7) % 1, X = L + (R - L) * k; if (Math.abs(X - mx) < 70) continue; const before = X < mx; if (before) coin(x, X, y, 30); else ANYI.draw(x, 'egg', X, y, 30); }
         label(x, 'CLAIMED FROM THE VAULT', L, y + 56); x.textAlign = 'right'; label(x, 'EGGS: USDC, COUNTED IN DOZENS', R, y + 56); x.textAlign = 'left'; x.restore(); }
       // 3 · the pile grows and the receipt prints
       a = vis(p, 3); if (a > 0) { x.save(); x.globalAlpha = a; const k = ease(u(3)), base = h * .74, s = Math.min(34, w / 18), n = Math.round(6 + k * 22);
@@ -391,7 +392,7 @@
     onCatalog(c => { if (c) { catalog.last = catalog.last || c; if (seen && !busy) print(); } }); })();
 
   // ---------------------------------------------------------------- the close: things raining slowly behind the question
-  (() => { const cv = $('#closeCv'); if (!cv) return; const KEYS = ANYI.keys.filter(k => k !== 'box' && k !== 'note'); let drops = [];
-    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); if (drops.length < 26 && Math.random() < .2) drops.push({ k: KEYS[(Math.random() * KEYS.length) | 0], x: Math.random() * w, y: -40, v: 30 + Math.random() * 50, r: Math.random() * 6, vr: (Math.random() - .5) * 1.2, s: 24 + Math.random() * 30, a: .18 + Math.random() * .3 });
-      drops = drops.filter(d => (d.y += d.v * dt) < h + 60); for (const d of drops) { d.r += d.vr * dt; x.globalAlpha = d.a; ANYI.draw(x, d.k, d.x, d.y, d.s, { rot: d.r }); } x.globalAlpha = 1; }); })();
+  (() => { const cv = $('#closeCv'); if (!cv) return; const KEYS = ANYI.keys.filter(k => k !== 'box' && k !== 'coin'), R = ANYI.REAL; let drops = [];
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); if (drops.length < 26 && Math.random() < .2) drops.push({ k: KEYS[(Math.random() * KEYS.length) | 0], t: Math.random() < .4 ? R[(Math.random() * R.length) | 0] : null, x: Math.random() * w, y: -40, v: 30 + Math.random() * 50, r: Math.random() * 6, vr: (Math.random() - .5) * 1.2, s: 24 + Math.random() * 30, a: .18 + Math.random() * .3 });
+      drops = drops.filter(d => (d.y += d.v * dt) < h + 60); for (const d of drops) { d.r += d.vr * dt; x.globalAlpha = d.a; if (d.t && d.t.logo) ANYI.drawT(x, d.t, d.x, d.y, d.s, { rot: d.r * .15 }); else ANYI.draw(x, d.k, d.x, d.y, d.s, { rot: d.r }); } x.globalAlpha = 1; }); })();
 })();

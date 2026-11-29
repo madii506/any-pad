@@ -15,10 +15,10 @@
     farm: { icon: 'grain', src: 'IMF primary commodity prices, monthly', how: 'counted', note: 'World market prices for crops, livestock and fish: wheat, corn, cocoa, coffee beans, cotton, beef, salmon. Wholesale, not supermarket, prices.' },
     metals: { icon: 'gold', src: 'Jupiter for gold and the silver fund, IMF monthly for industrial metals', how: 'held or counted', note: 'Gold is held for real as Tether Gold (XAUt0), the silver fund as an xStock. Copper, aluminum, nickel and the rest are counted by the kilo.' },
     life: { icon: 'house', src: 'US Census and BLS through FRED', how: 'counted', note: 'The big units: the median US house, an hour of average US work, a year of median household income. For when a pile should be measured in a life.' },
-    money: { icon: 'note', src: 'open.er-api.com daily reference rates', how: 'held or counted', note: 'Every currency with a daily rate. The ones with a stablecoin on Solana (USDC, EURC and others) are held for real; the rest are counted.' },
+    money: { icon: 'chart', src: 'open.er-api.com daily reference rates', how: 'held or counted', note: 'Every currency with a daily rate. The ones with a stablecoin on Solana (USDC, EURC and others) are held for real; the rest are counted.' },
     stocks: { icon: 'chart', src: 'Jupiter, live', how: 'held', note: 'Tokenized stocks and funds from xStocks (Backed), each one backed by the real share. Held for real; only verified tokens are used.' },
-    crypto: { icon: 'btc', src: 'Jupiter, live', how: 'held', note: 'Bitcoin and ether on Solana, liquid staking tokens and the Solana DeFi majors. Held for real.' },
-    memes: { icon: 'coin', src: 'Jupiter, live', how: 'held', note: 'The memecoins that made Solana. Held for real, and a round falls back to USDC when a coin has no good route.' } };
+    crypto: { icon: 'chart', src: 'Jupiter, live', how: 'held', note: 'Bitcoin and ether on Solana, liquid staking tokens and the Solana DeFi majors. Held for real.' },
+    memes: { icon: 'chart', src: 'Jupiter, live', how: 'held', note: 'The memecoins that made Solana. Held for real, and a round falls back to USDC when a coin has no good route.' } };
   A.SHELF = SHELF; A.POP = POP;   // the catalog page (catalog.js) reads these
 
   // ---------------------------------------------------------------- one thing
@@ -26,7 +26,7 @@
     Promise.all([api('thing', '&id=' + encodeURIComponent(id)), catalog().catch(() => null), api('coins').catch(() => null), api('warehouse').catch(() => null)]).then(([t, c, cs, wh]) => {
       document.title = 'ANY · ' + t.name; $('#tIcon').append(ANYI.el(t, 84)); $('#tName').textContent = t.name; $('#tKick').innerHTML = `<span class="st">✱</span>${esc(CATS[t.cat] || 'Token')}`;
       $('#tLaunch').href = '/launch?thing=' + encodeURIComponent(t.id);
-      $('#tPic').src = '/img/p/' + (t.id.startsWith('m-') ? 'coins' : t.id) + '.png';
+      $('#tPic').src = A.pic(t);
       // about it: the source, the series, the unit, how its pile is kept, and its shelf
       const sh = SHELF[t.cat] || null, cad = /live/i.test(t.src || '') ? 'every minute' : /daily/i.test(t.src || '') ? 'once a day' : /quarter/i.test(t.src || '') ? 'once a quarter' : /year/i.test(t.src || '') ? 'once a year' : 'once a month';
       $('#tAboutH').textContent = `${t.name}: where the price comes from.`;
@@ -59,7 +59,7 @@
     }).catch(e => { $('#tName').textContent = 'Not on the shelf'; $('.tgrid').innerHTML = `<div class="empty" style="grid-column:1/-1"><b>${esc(e.message)}</b><a href="/catalog" style="text-decoration:underline">Browse the catalog →</a></div>`; }); }
 
   // a pile, drawn: one object per share of the pile, up to a shelf's worth; an empty shelf until the first round
-  function pileCv(cv, t, units) { const n = units ? Math.min(60, Math.max(1, Math.round(Math.log10(1 + units) * 12))) : 0, key = t.icon || 'coin', opt = { sym: t.sym, color: t.color, letter: key === 'coin' && t.unit ? t.unit.slice(0, 3) : null };
+  function pileCv(cv, t, units) { const n = units ? Math.min(60, Math.max(1, Math.round(Math.log10(1 + units) * 12))) : 0;
     loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const base = h - 30, s = 30; x.strokeStyle = 'rgba(242,241,236,.2)'; x.beginPath(); x.moveTo(20, base + 16); x.lineTo(w - 20, base + 16); x.stroke();
       if (!n) { x.font = '500 11px JB'; x.fillStyle = '#6c776f'; x.textAlign = 'center'; x.fillText('THE SHELF IS EMPTY', w / 2, h / 2); x.textAlign = 'left'; ANYI.drawT(x, t, w / 2, h / 2 + 40, 34, { rot: Math.sin(T / 600) * .1 }); return; }
       let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 9 - row); for (let i = 0; i < cnt && k < n; i++, k++) ANYI.drawT(x, t, w / 2 + (i - (cnt - 1) / 2) * s, base - row * (s * .82), s); } }); }

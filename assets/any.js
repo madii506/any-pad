@@ -144,21 +144,21 @@ window.A = (() => {
   }
   // the background is alive on the inner pages: faint things drifting up, slowly turning
   if (!RM && !document.body.classList.contains('home')) { const cv = document.createElement('canvas'); cv.id = 'bgfx'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
-    const KEYS = ['gold', 'egg', 'coffee', 'note', 'chart', 'banana', 'bread', 'milk', 'coin', 'btc', 'gas', 'cheese', 'tomato', 'bolt'], N = innerWidth < 700 ? 9 : 16;
-    const ps = Array.from({ length: N }, () => ({ k: KEYS[(Math.random() * KEYS.length) | 0], x: Math.random(), y: Math.random(), v: .006 + Math.random() * .012, s: 18 + Math.random() * 26, r: Math.random() * 6, vr: (Math.random() - .5) * .3, a: .035 + Math.random() * .04 }));
+    const KEYS = ['gold', 'egg', 'coffee', 'chart', 'banana', 'bread', 'milk', 'gas', 'cheese', 'tomato', 'bolt'], R = ANYI.REAL, N = innerWidth < 700 ? 9 : 16; ANYI.warm();
+    const ps = Array.from({ length: N }, (_, i) => ({ k: KEYS[(Math.random() * KEYS.length) | 0], t: i % 3 ? null : R[(Math.random() * R.length) | 0], x: Math.random(), y: Math.random(), v: .006 + Math.random() * .012, s: 18 + Math.random() * 26, r: Math.random() * 6, vr: (Math.random() - .5) * .3, a: .035 + Math.random() * .04 }));
     let last = 0; const step = T => { requestAnimationFrame(step); if (document.hidden || T - last < 40) return; const dt = Math.min(.1, (T - (last || T)) / 1000); last = T;
       const d = Math.min(1.5, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
       const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
-      for (const p of ps) { p.y -= p.v * dt; p.r += p.vr * dt; if (p.y < -.08) { p.y = 1.08; p.x = Math.random(); } x.globalAlpha = p.a; ANYI.draw(x, p.k, p.x * w, p.y * h, p.s, { rot: p.r }); } x.globalAlpha = 1; };
+      for (const p of ps) { p.y -= p.v * dt; p.r += p.vr * dt; if (p.y < -.08) { p.y = 1.08; p.x = Math.random(); } x.globalAlpha = p.a; if (p.t && p.t.logo) ANYI.drawT(x, p.t, p.x * w, p.y * h, p.s, { rot: p.r * .2 }); else ANYI.draw(x, p.k, p.x * w, p.y * h, p.s, { rot: p.r }); } x.globalAlpha = 1; };
     requestAnimationFrame(step); }
   // a thin bar under the nav for how far down a long page you are
   if (document.body.dataset.page === 'docs') { const b = document.createElement('div'); b.className = 'readbar'; document.body.append(b); const f = () => { const m = document.documentElement.scrollHeight - innerHeight; b.style.transform = `scaleX(${m > 0 ? Math.min(1, scrollY / m) : 0})`; }; addEventListener('scroll', f, { passive: true }); f(); }
   // a burst of the thing's icons over the page: the moment a coin is launched
   function burst(t) { if (RM) return; const cv = document.createElement('canvas'); cv.id = 'burst'; document.body.append(cv); const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
-    cv.width = w * d; cv.height = h * d; const x = cv.getContext('2d'); x.scale(d, d); const key = t && t.icon || 'coin', opt = { sym: t && t.sym, color: t && t.color, letter: key === 'coin' && t && t.unit ? t.unit.slice(0, 3) : null };
-    const ps = Array.from({ length: 70 }, (_, i) => { const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 500 + Math.random() * 700; return { x: w / 2, y: h * .7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - .5) * 10, s: 22 + Math.random() * 26, k: i % 7 === 0 ? 'coin' : key }; });
+    cv.width = w * d; cv.height = h * d; const x = cv.getContext('2d'); x.scale(d, d); if (t) ANYI.logoImg(t);
+    const ps = Array.from({ length: 70 }, () => { const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, v = 500 + Math.random() * 700; return { x: w / 2, y: h * .7, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6, vr: (Math.random() - .5) * 10, s: 22 + Math.random() * 26 }; });
     let last = 0, t0 = 0; const step = T => { if (!t0) t0 = T; const dt = last ? Math.min(.04, (T - last) / 1000) : .016; last = T; x.clearRect(0, 0, w, h); const age = (T - t0) / 1000;
-      for (const p of ps) { p.vy += 1300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; x.globalAlpha = Math.max(0, 1 - Math.max(0, age - 1.6) / .8); if (p.k === key && t) ANYI.drawT(x, t, p.x, p.y, p.s, { rot: p.r }); else ANYI.draw(x, p.k, p.x, p.y, p.s, p.k === 'coin' ? { color: '#e3c06a', rot: p.r } : { ...opt, rot: p.r }); }
+      for (const p of ps) { p.vy += 1300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; x.globalAlpha = Math.max(0, 1 - Math.max(0, age - 1.6) / .8); if (t) ANYI.drawT(x, t, p.x, p.y, p.s, { rot: p.r }); else ANYI.draw(x, 'coin', p.x, p.y, p.s, { color: '#e3c06a', rot: p.r }); }
       if (age < 2.4) requestAnimationFrame(step); else cv.remove(); }; requestAnimationFrame(step); }
   // the warehouse floor before the first round: one open box per shelf, its things taking turns above it. Nothing is in them yet.
   function floor(el, c) { el.innerHTML = '<div class="card wfloor"><canvas aria-label="Seven empty boxes, one per shelf"></canvas></div>';
@@ -169,11 +169,13 @@ window.A = (() => {
         const P = (a, b, cc) => [cx + (a - b) * .866, cy + (a + b) * .5 - cc - s * .25], W = s * .5, H = s * .38;
         const poly = (pts, f) => { x.beginPath(); pts.forEach((p, j) => j ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = f; x.fill(); };
         poly([P(0, 0, H), P(W, 0, H), P(W, W, H), P(0, W, H)], '#070908');
-        const ic = cur ? (cur.icon || 'coin') : 'coin', fy = cy - s * .62 + Math.sin(t * 2 + i) * 5, a = ph < .12 ? ph / .12 : ph > .88 ? (1 - ph) / .12 : 1;
-        x.globalAlpha = Math.max(0, a); if (cur) ANYI.drawT(x, cur, cx, fy, s * .46, { rot: Math.sin(t + i) * .08 }); else ANYI.draw(x, 'coin', cx, fy, s * .46, { rot: Math.sin(t + i) * .08 }); x.globalAlpha = 1;
+        const fy = cy - s * .62 + Math.sin(t * 2 + i) * 5, a = ph < .12 ? ph / .12 : ph > .88 ? (1 - ph) / .12 : 1;
+        x.globalAlpha = Math.max(0, a); if (cur) ANYI.drawT(x, cur, cx, fy, s * .46, { rot: Math.sin(t + i) * .08 }); x.globalAlpha = 1;
         poly([P(0, W, H), P(W, W, H), P(W, W, 0), P(0, W, 0)], '#f2f1ec'); poly([P(W, W, H), P(W, 0, H), P(W, 0, 0), P(W, W, 0)], '#a9bfae');
         x.fillStyle = '#f2f1ec'; x.font = `600 ${Math.max(12, s * .14)}px SG`; x.textAlign = 'center'; x.fillText(CATS[k], cx, cy + s * .62);
         x.fillStyle = '#6c776f'; x.font = `500 ${Math.max(10, s * .1)}px JB`; x.fillText(`${items.length} THING${items.length === 1 ? '' : 'S'}${n > 4 ? ' · NONE IN' : ''}`, cx, cy + s * .62 + Math.max(15, s * .17)); x.textAlign = 'left'; }); }); }
+  // a coin's default picture: the real logo in the ANY box for a token or a share (drawn by /api/pic), the picture in /img/p otherwise
+  const pic = t => !t ? '/img/p/coins.png' : (t.logo && ['stocks', 'crypto', 'memes', 'coins'].includes(t.cat)) ? '/api/pic?id=' + encodeURIComponent(t.id) : '/img/p/' + (String(t.id).startsWith('m-') ? 'coins' : t.id) + '.png';
   const txLink = sig => `<a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">${short(sig)} ↗</a>`;
-  return { $, $$, esc, short, sleep, RM, floor, burst, one, api, usd, big, num, qty, px, label, per, ago, toast, CATS, catalog, onCatalog, find, pairBox, goPair, config, reveal, loop, fit, connect, signSend, txLink, WL, MINT };
+  return { $, $$, esc, short, sleep, RM, floor, burst, pic, one, api, usd, big, num, qty, px, label, per, ago, toast, CATS, catalog, onCatalog, find, pairBox, goPair, config, reveal, loop, fit, connect, signSend, txLink, WL, MINT };
 })();
