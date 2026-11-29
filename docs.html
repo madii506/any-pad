@@ -6,16 +6,16 @@
 <title>ANY · Docs</title>
 <meta name="description" content="How ANY works: pairing a coin to anything, the 1%, piles held for real or counted, rounds, receipts, prices and risks.">
 <meta name="theme-color" content="#0f1311">
-<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=54">
-<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=54">
-<link rel="apple-touch-icon" href="/fav-180.png?v=54">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=55">
+<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=55">
+<link rel="apple-touch-icon" href="/fav-180.png?v=55">
 <meta property="og:title" content="ANY · Docs">
 <meta property="og:description" content="How ANY works: pairing a coin to anything, the 1%, piles held for real or counted, rounds, receipts, prices and risks.">
-<meta property="og:image" content="https://any-pad.vercel.app/og.png?v=54">
+<meta property="og:image" content="https://any-pad.vercel.app/og.png?v=55">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://any-pad.vercel.app/og.png?v=54">
+<meta name="twitter:image" content="https://any-pad.vercel.app/og.png?v=55">
 <link rel="preload" href="/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/any.css?v=54">
+<link rel="stylesheet" href="/assets/any.css?v=55">
 </head>
 <body data-page="docs">
 <div id="grain" aria-hidden="true"></div>
@@ -70,8 +70,8 @@
     </div>
   </div>
 </main>
-<script src="/assets/things.js?v=54"></script>
-<script src="/assets/any.js?v=54"></script>
+<script src="/assets/things.js?v=55"></script>
+<script src="/assets/any.js?v=55"></script>
 <script>A.catalog().then(c => { const H = { everyday: 'counted', energy: 'counted', farm: 'counted', life: 'counted', metals: 'held or counted', money: 'held or counted', stocks: 'held', crypto: 'held', memes: 'held' };
   document.getElementById('dShelves').insertAdjacentHTML('beforeend', Object.keys(H).map(k => { const n = c.things.filter(t => t.cat === k && t.price != null).length; return `<tr><td><a class="ext" href="/catalog">${A.CATS[k]}</a></td><td class="mono">${n}</td><td>${H[k]}</td></tr>`; }).join('') + `<tr><td>Any token</td><td class="mono">paste a mint</td><td>held</td></tr>`); }).catch(() => { });
 A.config().then(c => { if (c.mint) { document.getElementById('anyCaTxt').textContent = c.mint; document.getElementById('anyCa').classList.remove('hide'); } });
