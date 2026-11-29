@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ANY · Docs</title>
+<meta name="description" content="How ANY works: pairing a coin to anything, the 1%, piles held for real or counted, rounds, receipts, prices and risks.">
+<meta name="theme-color" content="#0f1311">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png">
+<link rel="apple-touch-icon" href="/fav-180.png">
+<meta property="og:title" content="ANY · Docs">
+<meta property="og:description" content="How ANY works: pairing a coin to anything, the 1%, piles held for real or counted, rounds, receipts, prices and risks.">
+<meta property="og:image" content="https://any-pad.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://any-pad.vercel.app/og.png">
+<link rel="preload" href="/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/any.css?v=45">
+</head>
+<body data-page="docs">
+<div id="grain" aria-hidden="true"></div>
+<nav class="nav"><div class="wrap in">
+  <a class="brand" href="/" aria-label="ANY home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 39 32 30 28 21 10 30Z" fill="#8fa595"/><path d="M32 30 50 39 54 30 36 21Z" fill="#b9cbbd"/><path d="M14 39 32 30 50 39 32 48Z" fill="#070908"/><circle cx="33.6" cy="21.6" r="12.5" fill="#a8862f"/><circle cx="32" cy="20.5" r="12.5" fill="#e3c06a"/><g stroke="#0f1311" stroke-width="3.2" stroke-linecap="round"><path d="M32 14.5v12M26.8 17.5l10.4 6M37.2 17.5l-10.4 6"/></g><path d="M14 39 32 48 32 62 14 53Z" fill="#f2f1ec"/><path d="M32 48 50 39 50 53 32 62Z" fill="#a9bfae"/></svg><b>ANY</b></a>
+  <div class="links"><a href="/#pair">Pair</a><a href="/catalog">Catalog</a><a href="/warehouse">Warehouse</a><a href="/coins">Coins</a><a href="/docs">Docs</a><a href="https://x.com/" id="xlink" target="_blank" rel="noopener">X</a><a class="mlaunch" href="/launch">Launch a coin →</a></div>
+  <div class="sp"></div>
+  <a class="solx" id="solx" href="/#units" title="What one SOL buys right now"><b>1 SOL =</b><span>…</span></a>
+  <button class="kbtn" id="srch" aria-label="Search everything ANY can pair to"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><kbd>⌘K</kbd></button>
+  <a class="btn sm nl" href="/launch">Launch</a>
+  <button class="btn sm ghost" data-connect>Connect</button>
+  <button class="menu" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
+</div></nav>
+
+<main class="wrap page">
+  <div class="ph"><div><span class="kick"><span class="st">✱</span>Docs</span><h1>How ANY <span>works.</span></h1></div></div>
+  <div class="docs">
+    <nav id="dnav"><a href="#overview">Overview</a><a href="#launch">Launching</a><a href="#pair">Pairing</a><a href="#held">Held or counted</a><a href="#prices">Prices</a><a href="#shelves">Shelves</a><a href="#tokens">Any token</a><a href="#fee">The 1%</a><a href="#rounds">Rounds</a><a href="#grad">Graduation</a><a href="#verify">Verify it</a><a href="#any">$ANY</a><a href="#fees">Costs</a><a href="#risks">Risks</a></nav>
+    <div>
+      <section id="overview"><h2>Overview</h2><p>ANY is a launchpad on <b>Raydium LaunchLab</b>. When you launch a coin you pair it to a thing: a grocery, a barrel of oil, a crop, a metal, a currency, a stock, a crypto major, a memecoin, the median US house, or any verified token on Solana. Every buy and sell on the coin’s bonding curve pays a <b>1% platform fee</b>, and all of it goes to that thing’s <b>pile</b>.</p>
+        <p>A pile is kept one of two ways. If the thing trades on Solana, the fees <b>buy it for real</b> through Jupiter. If it doesn’t, the fees are <b>set aside in USDC</b> and shown in the thing’s own unit at its live price: dozens of eggs, pounds of coffee, gallons of gas.</p>
+        <div class="flow" aria-label="How 1% of a trade reaches a pile">
+          <div><i>1</i><b>A trade</b><small>any buy or sell on your coin’s curve</small></div><span>1%</span>
+          <div><i>2</i><b>LaunchLab’s vault</b><small>the platform fee waits for a round</small></div><span>round</span>
+          <div><i>3</i><b>Jupiter</b><small>swapped into the thing, or USDC</small></div><span>pile</span>
+          <div><i>4</i><b>The pile wallet</b><small>one public wallet holds every pile</small></div><span>memo</span>
+          <div><i>5</i><b>A receipt</b><small>tagged to one address, readable by anyone</small></div>
+        </div></section>
+      <section id="launch"><h2>Launching</h2><p>A launch is one transaction with one signature from your wallet. It:</p><ol><li>creates the coin on LaunchLab with ANY as its platform: name, ticker, picture;</li><li>writes the pairing into the coin’s metadata link, so anyone can read it from the chain and it can never change;</li><li>places your optional dev buy, up to 20 SOL, in the same transaction.</li></ol>
+        <p>Coins have a supply of 1,000,000,000 with 793,100,000 sold on the curve. The curve raises 85 SOL before the coin graduates.</p></section>
+      <section id="pair"><h2>Pairing</h2><p>You pick the thing on the launch page: search for it, choose it from the shelf, or paste a token’s mint. The metadata link carries the thing’s id, for example <code>p=eggs</code> or <code>p=m-&lt;mint&gt;</code> for a pasted token, and the coin’s description says what it’s paired to.</p></section>
+      <section id="held"><h2>Held or counted</h2><h3>Held for real</h3><p>Stablecoins for the currencies that have one on Solana, Tether Gold (XAUt0) for gold, xStocks for stocks and funds, the crypto majors and memecoins on the shelf, and any verified token you paste. A round swaps the fees into the real token and it sits in the pile wallet.</p>
+        <h3>Counted</h3><p>Everything else: the other currencies, the groceries and drinks, every energy price (gasoline, diesel, electricity, crude oil, natural gas, coal, uranium), the crops and livestock, the industrial metals, and the big units of life. A round sets the fees aside in USDC. The site divides that USDC by the thing’s live price to show the pile in its own unit, so the count moves with the price. If a held thing has no good route on a given round (no Jupiter route, or more than 3% price impact), that round sets it aside in USDC too, and the receipt says so.</p></section>
+      <section id="prices"><h2>Prices</h2><p>Every number on ANY comes from a public source, and every thing’s page names its source, its series and when it was last read.</p>
+        <div class="dtable"><table class="tbl"><tr><th>Source</th><th>Prices</th><th>Updates</th></tr>
+          <tr><td><a class="ext" href="https://jup.ag" target="_blank" rel="noopener">Jupiter ↗</a></td><td>Every token: stablecoins, Tether Gold, xStocks, crypto majors, memecoins, and any token you paste</td><td>every minute</td></tr>
+          <tr><td><a class="ext" href="https://www.exchangerate-api.com/" target="_blank" rel="noopener">open.er-api.com ↗</a></td><td>Currencies: daily reference rates against the dollar</td><td>daily</td></tr>
+          <tr><td><a class="ext" href="https://www.bls.gov/cpi/factsheets/average-prices.htm" target="_blank" rel="noopener">US Bureau of Labor Statistics ↗</a></td><td>Groceries, gasoline, diesel, electricity and utility gas: US city average prices</td><td>monthly</td></tr>
+          <tr><td><a class="ext" href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED · US EIA ↗</a></td><td>Spot prices: WTI and Brent crude, Henry Hub gas, jet fuel, propane</td><td>daily</td></tr>
+          <tr><td><a class="ext" href="https://www.imf.org/en/Research/commodity-prices" target="_blank" rel="noopener">FRED · IMF ↗</a></td><td>World commodity prices: metals, crops, livestock, fish, coal, uranium, gas in Europe and Asia</td><td>monthly</td></tr>
+          <tr><td><a class="ext" href="https://fred.stlouisfed.org" target="_blank" rel="noopener">FRED · Census and BLS ↗</a></td><td>The median US house price, average hourly earnings, median household income</td><td>quarterly, monthly, yearly</td></tr></table></div>
+        <p>Gold is priced per gram from Tether Gold’s ounce price. Commodities quoted per metric ton are shown per kilo, and prices quoted in US cents per pound are shown in dollars per pound. When a source is down, its things show no price and can’t be picked until it’s back.</p></section>
+      <section id="shelves"><h2>The shelves</h2><p>Everything ANY can pair a coin to, by shelf. Counts are live: a thing without a price right now isn’t counted.</p><div class="dtable"><table class="tbl" id="dShelves"><tr><th>Shelf</th><th>Things</th><th>Piles</th></tr></table></div></section>
+      <section id="tokens"><h2>Any token</h2><p>Paste a token’s mint on the launch page. ANY looks it up on Jupiter. It can be paired if Jupiter marks it verified, or if it has at least $100K of liquidity. Every round of your coin then buys that token for the pile: a side-coin that keeps buying the coin it’s paired to.</p></section>
+      <section id="fee"><h2>The 1%</h2><p>The fee is LaunchLab’s platform fee for ANY, charged on every curve trade and collected in LaunchLab’s vault for the ANY platform. ANY takes no creator fee and adds nothing to the launch itself.</p></section>
+      <section id="rounds"><h2>Rounds</h2><p>Piles are stacked in rounds, run from the ANY console by the operator:</p><ol><li>claim the platform fees from LaunchLab’s vault;</li><li>split the round by each coin’s new volume since its last receipt;</li><li>group the coins by thing and swap each thing’s share once through Jupiter, into the real token or USDC;</li><li>write one receipt memo per coin, tagged to the ANY address.</li></ol><p>Rounds are run by hand, so fees can wait in LaunchLab’s vault between rounds. The warehouse shows what’s waiting.</p></section>
+      <section id="grad"><h2>Graduation</h2><p>At 85 SOL raised the coin migrates to a Raydium CPMM pool. 90% of its LP is burned and 10% is kept as a Raydium fee key by the platform.</p></section>
+      <section id="verify"><h2>Verify it</h2><p>Every launch and every receipt sends 0 SOL to one public tag address, so all of ANY’s history can be found from it. Each receipt is a memo:</p><p><code>any:s:THING:COIN_MINT:LAMPORTS:USD_CENTS:VOLUME_CENTS:TOKEN:AMOUNT</code></p><p>The thing, the coin, the SOL its trades put in, its USD value, the coin’s volume at the time, what was bought and how much. The pile wallet is public; anyone can add the receipts up and check them against its balances.</p></section>
+      <section id="any"><h2>$ANY</h2><p>$ANY is the launchpad’s own coin. Its contract address is shown on this site and on ANY’s X account once it’s live; until then, any address claiming to be $ANY isn’t.</p><p id="anyCa" class="hide">Contract address: <code id="anyCaTxt"></code></p></section>
+      <section id="fees"><h2>Costs</h2><ul><li><b>Launching</b>: your optional dev buy plus Solana network fees, about 0.02 SOL. ANY adds nothing.</li><li><b>Trading</b>: LaunchLab’s fees, including the 1% that goes to the piles.</li></ul></section>
+      <section id="risks"><h2>Risks</h2><ul><li>Memecoins are highly volatile and most go to zero. Only spend what you can afford to lose.</li><li>A pile is not a claim on anything. Holding a coin doesn’t give you a share of its pile.</li><li>Counted piles are USDC; their count in eggs or yen moves with prices. Held piles move with their token.</li><li>Stablecoins, tokenized gold and xStocks depend on their issuers and can be paused. USDC depends on Circle.</li><li>Grocery prices are US monthly averages and can differ from what you pay.</li><li>Rounds are run by hand from the console.</li><li>ANY is independent and not affiliated with Raydium, Jupiter or any issuer. Smart contracts and third-party services can fail.</li></ul></section>
+    </div>
+  </div>
+</main>
+<script src="/assets/things.js?v=45"></script>
+<script src="/assets/any.js?v=45"></script>
+<script>A.catalog().then(c => { const H = { everyday: 'counted', energy: 'counted', farm: 'counted', life: 'counted', metals: 'held or counted', money: 'held or counted', stocks: 'held', crypto: 'held', memes: 'held' };
+  document.getElementById('dShelves').insertAdjacentHTML('beforeend', Object.keys(H).map(k => { const n = c.things.filter(t => t.cat === k && t.price != null).length; return `<tr><td><a class="ext" href="/catalog">${A.CATS[k]}</a></td><td class="mono">${n}</td><td>${H[k]}</td></tr>`; }).join('') + `<tr><td>Any token</td><td class="mono">paste a mint</td><td>held</td></tr>`); }).catch(() => { });
+A.config().then(c => { if (c.mint) { document.getElementById('anyCaTxt').textContent = c.mint; document.getElementById('anyCa').classList.remove('hide'); } });
+(() => { const as = [...document.querySelectorAll('#dnav a')], secs = as.map(a => document.querySelector(a.getAttribute('href')));
+  addEventListener('scroll', () => { let cur = 0; secs.forEach((s, i) => { if (s && s.getBoundingClientRect().top < 140) cur = i; }); as.forEach((a, i) => a.classList.toggle('on', i === cur)); }, { passive: true }); })();</script>
+</body>
+</html>

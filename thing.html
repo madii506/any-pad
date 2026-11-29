@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ANY · Thing</title>
+<meta name="description" content="A thing on ANY: its live price, its unit, how its pile is kept, and the coins paired to it.">
+<meta name="theme-color" content="#0f1311">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png">
+<link rel="apple-touch-icon" href="/fav-180.png">
+<meta property="og:title" content="ANY · Thing">
+<meta property="og:description" content="A thing on ANY: its live price, its unit, how its pile is kept, and the coins paired to it.">
+<meta property="og:image" content="https://any-pad.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://any-pad.vercel.app/og.png">
+<link rel="preload" href="/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/any.css?v=45">
+</head>
+<body data-page="thing">
+<div id="grain" aria-hidden="true"></div>
+<nav class="nav"><div class="wrap in">
+  <a class="brand" href="/" aria-label="ANY home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 39 32 30 28 21 10 30Z" fill="#8fa595"/><path d="M32 30 50 39 54 30 36 21Z" fill="#b9cbbd"/><path d="M14 39 32 30 50 39 32 48Z" fill="#070908"/><circle cx="33.6" cy="21.6" r="12.5" fill="#a8862f"/><circle cx="32" cy="20.5" r="12.5" fill="#e3c06a"/><g stroke="#0f1311" stroke-width="3.2" stroke-linecap="round"><path d="M32 14.5v12M26.8 17.5l10.4 6M37.2 17.5l-10.4 6"/></g><path d="M14 39 32 48 32 62 14 53Z" fill="#f2f1ec"/><path d="M32 48 50 39 50 53 32 62Z" fill="#a9bfae"/></svg><b>ANY</b></a>
+  <div class="links"><a href="/#pair">Pair</a><a href="/catalog">Catalog</a><a href="/warehouse">Warehouse</a><a href="/coins">Coins</a><a href="/docs">Docs</a><a href="https://x.com/" id="xlink" target="_blank" rel="noopener">X</a><a class="mlaunch" href="/launch">Launch a coin →</a></div>
+  <div class="sp"></div>
+  <a class="solx" id="solx" href="/#units" title="What one SOL buys right now"><b>1 SOL =</b><span>…</span></a>
+  <button class="kbtn" id="srch" aria-label="Search everything ANY can pair to"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><kbd>⌘K</kbd></button>
+  <a class="btn sm nl" href="/launch">Launch</a>
+  <button class="btn sm ghost" data-connect>Connect</button>
+  <button class="menu" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
+</div></nav>
+
+<main class="wrap page">
+  <div class="ph"><div style="display:flex;gap:18px;align-items:center"><span id="tIcon"></span><div><span class="kick" id="tKick"><span class="st">✱</span>Thing</span><h1 id="tName" style="margin-top:8px">Loading…</h1></div></div><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn ghost" id="tPost" href="https://x.com/intent/post" target="_blank" rel="noopener">Post it on X ↗</a><a class="btn gold" id="tLaunch" href="/launch">Launch a coin paired to it <span class="ar">→</span></a></div></div>
+  <div class="tgrid">
+    <div class="card tcard rv"><span class="kick">Price</span><div class="big" id="tPrice" style="margin-top:12px">—</div><div style="color:var(--mute);margin-top:6px" id="tPer">—</div>
+      <dl class="kv"><dt>1 SOL buys</dt><dd id="tSol">—</dd><dt>Source</dt><dd id="tSrc">—</dd><dt>As of</dt><dd id="tAsOf">—</dd><dt>The pile</dt><dd id="tHow">—</dd></dl>
+      <div class="tpic"><img id="tPic" alt="" width="76" height="76"><div><b>Your coin’s picture</b><small>Every coin paired to it gets this picture, unless you bring your own.</small></div></div></div>
+    <div class="card tcard rv" style="--d:1"><span class="kick">Its pile</span><div class="big" id="tPile" style="margin-top:12px">—</div><div style="color:var(--mute);margin-top:6px" id="tPileSub">from every coin paired to it</div><div class="pilebox"><canvas id="tCv"></canvas></div></div>
+  </div>
+  <section class="sec" style="padding-top:60px"><div class="head"><div><span class="kick"><span class="st">✱</span>About it</span><h2 class="h2" style="font-size:clamp(28px,3.4vw,40px);max-width:none" id="tAboutH">Where the number comes from.</h2></div></div>
+    <div class="about"><div class="card tcard" id="tAbout"></div><div class="card tcard" id="tShelf"></div></div></section>
+  <section class="sec" style="padding-top:60px"><div class="head"><div><span class="kick"><span class="st">✱</span>In other things</span><h2 class="h2" style="font-size:clamp(28px,3.4vw,40px);max-width:none" id="tOtherH">What it’s worth in everything else.</h2></div></div><div class="ograd" id="tOther"></div></section>
+  <section class="sec" style="padding-top:60px"><div class="head"><div><span class="kick"><span class="st">✱</span>Coins paired to it</span></div></div><div id="tCoins"></div></section>
+</main>
+<script src="/assets/things.js?v=45"></script>
+<script src="/assets/any.js?v=45"></script>
+<script src="/assets/pages.js?v=45"></script>
+</body>
+</html>
