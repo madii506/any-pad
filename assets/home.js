@@ -18,11 +18,10 @@
     ['gold', 'eggs', 'jpy', 'tsla', 'bonk', 'coffee'].map(id => c.by[id]).filter(Boolean).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.append(ANYI.el(t, 24)); b.append(t.id === 'jpy' ? 'The yen' : t.name); b.onclick = () => hs.set(t.id === 'jpy' ? 'yen' : t.name); tr.append(b); });
     const mt = $('#mintTry'); ['bonk', 'wif', 'popcat', 'jup'].map(id => c.by[id]).filter(Boolean).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.append(ANYI.el(t, 24)); b.append('$' + t.unit); b.onclick = () => { $('#mintQ').value = t.held.mint; look(); }; mt.append(b); }); });
 
-  // ---------------------------------------------------------------- the hero scene: memecoins slide into the box, anything bursts out and piles up
+  // ---------------------------------------------------------------- the hero scene: anything bursts out of the box and piles up
   (() => { const cv = $('#heroCv'); if (!cv) return;
     const KEYS = ['gold', 'egg', 'satellite', 'note', 'coffee', 'chart', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'btc', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange', 'coin'];
-    const COLS = ['#f2c94c', '#f28ab2', '#7cc7f2', '#a7e07a', '#e5893b'];
-    let flying = [], pile = [], coins = [], tSpawn = 0, tCoin = 0, mx = 0, my = 0, started = false;
+    let flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false;
     // click the scene: the box throws out a handful of things and says what one SOL buys of one of them, live
     let burstN = 0, labels = []; cv.style.cursor = 'pointer';
     cv.addEventListener('pointerdown', () => { burstN = 6; const c = catalog.last; if (!c || !c.sol.price) return; const pool = c.things.filter(t => t.price && (t.cat === 'everyday' || t.cat === 'energy' || t.cat === 'farm' || t.cat === 'life' || t.cat === 'metals' || t.cat === 'stocks' || ['jpy', 'eur', 'gbp', 'btc', 'bonk'].includes(t.id)));
@@ -30,24 +29,14 @@
     cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; });
     cv.addEventListener('pointerleave', () => { mx = my = 0; });
     after(() => { started = true; });
-    const face = (x, cx, cy, r, col) => { x.save(); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.stroke();
-      x.fillStyle = '#14110f'; x.beginPath(); x.arc(cx - r * .32, cy - r * .18, r * .13, 0, 7); x.arc(cx + r * .32, cy - r * .18, r * .13, 0, 7); x.fill();
-      x.strokeStyle = '#14110f'; x.lineWidth = Math.max(1.5, r * .12); x.beginPath(); x.arc(cx, cy + r * .08, r * .36, .25, Math.PI - .25); x.stroke(); x.restore(); };
     loop(cv, (T, dt) => {
       const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000;
-      const S = Math.min(w * .9, h * .95) / 100, k = .866, ox = w * .6 + mx * -14, oy = h * .52 + my * -10;
+      const S = Math.min(w * .9, h * .95) / 100, k = .866, ox = w * .5 + mx * -14, oy = h * .52 + my * -10;
       const B = 26, Hb = 21, P = (a, b, c) => [ox + (a - b) * k * S, oy + (a + b) * .5 * S - c * S];
       const floorY = P(B, B, 0)[1];
       x.strokeStyle = INK; x.lineWidth = 1.6; x.lineJoin = 'round'; x.lineCap = 'round';
       // floor
       x.save(); x.globalAlpha = .25; x.beginPath(); x.moveTo(w * .02, floorY); x.lineTo(w * .98, floorY); x.stroke(); x.restore();
-      // the chute and the memecoins sliding down it into the box
-      const c0 = [w * .04, floorY - S * 44], c1 = P(0, B * .55, Hb + 2);
-      x.save(); x.globalAlpha = .85; x.beginPath(); x.moveTo(c0[0], c0[1]); x.lineTo(c1[0], c1[1]); x.moveTo(c0[0], c0[1] + 11); x.lineTo(c1[0] - 4, c1[1] + 11); x.stroke();
-      for (const lx of [.2, .5]) { const p = [c0[0] + (c1[0] - c0[0]) * lx, c0[1] + 11 + (c1[1] - c0[1]) * lx]; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[0], floorY); x.stroke(); } x.restore();
-      x.save(); x.font = '500 10.5px JB'; x.fillStyle = SAGE; x.letterSpacing = '2px'; x.fillText('TRADING FEES', c0[0], c0[1] - 34); x.globalAlpha = .5; x.beginPath(); x.moveTo(c0[0], c0[1] - 27); x.lineTo(c0[0] + 92, c0[1] - 27); x.stroke(); x.restore();
-      if (started && t - tCoin > .55) { tCoin = t; coins.push({ u: 0, col: COLS[(Math.random() * COLS.length) | 0] }); }
-      coins = coins.filter(c => (c.u += dt * .42) < 1.08);
       // back flaps and the opening
       const back = [[P(0, 0, Hb), P(0, B, Hb), P(-4, B, Hb + 10), P(-4, 0, Hb + 10)], [P(0, 0, Hb), P(B, 0, Hb), P(B, -4, Hb + 10), P(0, -4, Hb + 10)]];
       // the box is the ANY mark: sage flaps, a dark mouth, cream and sage walls
@@ -68,8 +57,6 @@
       for (const p of pile) { const age = t - p.born, a = pile.length > 40 && p === pile[0] ? .4 : 1; x.globalAlpha = a; ANYI.draw(x, p.k, p.x, p.y, p.s, { rot: p.r }); x.globalAlpha = 1; }
       // the front walls (cut in the ground colour so the coins vanish inside), the * on the left face
       const fr = [[P(0, B, Hb), P(B, B, Hb), P(B, B, 0), P(0, B, 0)], [P(B, B, Hb), P(B, 0, Hb), P(B, 0, 0), P(B, B, 0)]];
-      // coins sliding in are drawn before the walls, so the box swallows them
-      for (const c of coins) { const u = Math.min(1, c.u), cx = c0[0] + (c1[0] - c0[0]) * u, cy = c0[1] - S * 2.2 + (c1[1] - c0[1]) * u + (c.u > 1 ? (c.u - 1) * S * 60 : 0); face(x, cx + 6, cy, S * 2.6, c.col); }
       x.save(); x.strokeStyle = '#0f1311'; x.lineWidth = 2;
       fr.forEach((q, j) => { x.fillStyle = j ? '#a9bfae' : '#f2f1ec'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
       const fl = [[P(0, B, Hb), P(B, B, Hb), P(B, B + 6, Hb + 1), P(0, B + 6, Hb + 1)], [P(B, 0, Hb), P(B, B, Hb), P(B + 6, B, Hb + 1), P(B + 6, 0, Hb + 1)]];
@@ -199,7 +186,7 @@
       const row = $('.row', el); for (const t of [...list, ...list]) { const a = document.createElement('a'); a.className = 'card item'; a.href = '/thing?id=' + t.id; a.innerHTML = '<i class="hole"></i>'; a.append(ANYI.el(t, 46)); a.insertAdjacentHTML('beforeend', `<b>${esc(t.name)}</b><small>${px(t.price)} / ${esc(per(t))}</small>`); row.append(a); }
       sh.append(el); A.reveal(sh);
       if (!RM) { let hover = false, pos = 0; row.addEventListener('pointerenter', () => hover = true); row.addEventListener('pointerleave', () => hover = false); row.addEventListener('touchstart', () => hover = true, { passive: true });
-        const dir = groups.indexOf(g) % 2 ? -1 : 1; let lastT = 0; const go = T => { const dt = lastT ? Math.min(.05, (T - lastT) / 1000) : 0; lastT = T; if (!hover && !document.hidden) { pos += dt * 22 * dir; const half = row.scrollWidth / 2; if (pos > half) pos -= half; if (pos < 0) pos += half; row.scrollLeft = pos; } else pos = row.scrollLeft; requestAnimationFrame(go); };
+        const dir = groups.indexOf(g) % 2 ? -1 : 1; let lastT = 0; const go = T => { const dt = lastT ? Math.min(.05, (T - lastT) / 1000) : 0; lastT = T; if (!hover && !document.hidden && !document.documentElement.classList.contains('intro-on')) { pos += dt * 22 * dir; const half = row.scrollWidth / 2; if (pos > half) pos -= half; if (pos < 0) pos += half; row.scrollLeft = pos; } else pos = row.scrollLeft; requestAnimationFrame(go); };
         if (dir < 0) pos = row.scrollWidth / 4; requestAnimationFrame(go); } } });
 
   // ---------------------------------------------------------------- the warehouse board: real coins, or an honest empty floor

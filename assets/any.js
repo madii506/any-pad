@@ -113,11 +113,14 @@ window.A = (() => {
   const hio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('wv'); hio.unobserve(e.target); } }), { threshold: .3 });
   if (!RM) $$('.sec h2, .close h2, .ph h1').forEach(h => { words(h); h.classList.add('wh'); hio.observe(h); });
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('vis'); io.unobserve(e.target); } }), { threshold: .12 });
-  const reveal = root => $$('.rv', root || document).forEach(el => io.observe(el)); reveal();
+  // while the intro plays, blocks wait for it, so the page rises in as it hands off
+  const intro = () => window.ANY_INTRO && !window.ANY_INTRO_DONE, afterIntro = f => intro() ? addEventListener('any:intro', f, { once: true }) : f();
+  const reveal = root => afterIntro(() => $$('.rv', root || document).forEach(el => io.observe(el))); reveal();
   if (!RM) { const ko = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('kon'); ko.unobserve(e.target); } }), { threshold: .9 }); $$('.kick').forEach(k => ko.observe(k)); }
-  setTimeout(() => $$('.rv').forEach(el => { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.classList.add('vis'); }), 2600);   // backstop
+  afterIntro(() => setTimeout(() => $$('.rv').forEach(el => { const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) el.classList.add('vis'); }), 2600));   // backstop
   // a canvas loop that only runs while its canvas is on screen and the tab is visible
-  const loop = (cv, fn) => { let on = false, raf = 0, last = 0; const step = T => { raf = 0; if (!on || document.hidden) return; fn(T, Math.min(.05, last ? (T - last) / 1000 : .016)); last = T; raf = requestAnimationFrame(step); };
+  const loop = (cv, fn) => { let on = false, raf = 0, last = 0; const step = T => { raf = 0; if (!on || document.hidden) return; if (document.documentElement.classList.contains('intro-on')) { last = 0; raf = requestAnimationFrame(step); return; }   // the intro gets the whole frame
+      fn(T, Math.min(.05, last ? (T - last) / 1000 : .016)); last = T; raf = requestAnimationFrame(step); };
     new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on && !raf) { last = 0; raf = requestAnimationFrame(step); } }, { rootMargin: '80px' }).observe(cv);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && on && !raf) { last = 0; raf = requestAnimationFrame(step); } }); };
   const fit = (cv, max = 2) => { const d = Math.min(max, devicePixelRatio || 1), r = cv.getBoundingClientRect(), w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height)); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); } const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); return [x, w, h]; };

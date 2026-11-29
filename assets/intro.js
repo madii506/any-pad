@@ -1,104 +1,119 @@
-// The way in, about five seconds, no words: everything on the shelves spirals in and becomes one gold coin with the ✱,
-// a box draws itself and the coin drops in, trades tick across the top and each one drips its 1% into the box,
-// then anything bursts out of it over the page. Once per visit; a click or a key ends it early.
+// The way in, about five and a half seconds, no words. The shelves of everything scroll past; everything is pulled
+// into one point and becomes the gold ✱ coin; the ANY box rises and the coin drops in; trades tick above it and each
+// one drips its 1% inside; then the camera settles on the box in the hero and the page fades up around it.
+// Once per visit. A click or a key jumps straight to the hand-off.
 (() => {
   const box = document.getElementById('intro'); if (!box || !window.ANY_INTRO) return;
-  const cv = box.querySelector('canvas'), x = cv.getContext('2d'); let W = 0, H = 0, d = 1, t0 = 0, done = false, seen = false;
-  const size = () => { d = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = W * d; cv.height = H * d; x.setTransform(d, 0, 0, d, 0, 0); };
-  size(); addEventListener('resize', size);
-  const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), out3 = t => 1 - Math.pow(1 - cl(t), 3), io3 = t => (t = cl(t)) < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const back = t => { t = cl(t); const c = 1.9; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
-  const R = (a, b) => a + Math.random() * (b - a);
-  // every drawn thing, rendered once as a sprite
+  const cv = box.querySelector('canvas'), x = cv.getContext('2d'), root = document.documentElement;
+  let W = 0, H = 0, d = 1, t0 = 0, jump = 0, handed = false, done = false, tgt = null;
+  const size = () => { d = Math.min(1.5, devicePixelRatio || 1); W = root.clientWidth || innerWidth; H = root.clientHeight || innerHeight; cv.width = Math.round(W * d); cv.height = Math.round(H * d); rows.length = 0; };
+  const rows = []; size(); addEventListener('resize', size);
+  const cl = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v, lerp = (a, b, u) => a + (b - a) * u;
+  const oC = u => 1 - Math.pow(1 - cl(u), 3), iC = u => Math.pow(cl(u), 3), ioC = u => { u = cl(u); return u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; };
+  const oB = u => { u = cl(u); const c = 1.6; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+  const rnd = (i, s = 1) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
+  // every drawn thing, rendered once
   const KEYS = ANYI.keys.filter(k => k !== 'box'), SP = {};
-  for (const k of KEYS) SP[k] = ANYI.canvas(k, 88, k === 'note' ? { sym: '$' } : k === 'coin' ? { color: '#e3c06a' } : k === 'gold' ? {} : {});
-  const sprite = (k, px, py, s, rot = 0, a = 1) => { if (a <= 0) return; x.save(); x.globalAlpha = a; x.translate(px, py); if (rot) x.rotate(rot); x.drawImage(SP[k], -s / 2, -s / 2, s, s); x.restore(); };
-  const small = Math.min(innerWidth, innerHeight) < 600;
-  const N = small ? 72 : 120;
-  const swirl = Array.from({ length: N }, (_, i) => ({ k: KEYS[i % KEYS.length], a: R(0, Math.PI * 2), r: R(.62, 1.25), spin: R(2.2, 3.6), s: R(.2, .44), dl: R(0, .5), rot: R(-1, 1) }));
-  const fly = Array.from({ length: small ? 46 : 70 }, (_, i) => ({ k: KEYS[(i * 7) % KEYS.length], a: -Math.PI / 2 + R(-1.25, 1.25), v: R(.9, 2.3), s: R(.22, .5), r: R(-.6, .6), vr: R(-5, 5), dl: R(0, .28) }));
-  const candles = Array.from({ length: small ? 12 : 18 }, (_, i) => { const up = Math.random() < .62; return { up, o: R(.25, .75), b: R(.12, .38), w: R(.05, .16) }; });
-  let lvl = .5; candles.forEach(c => { c.base = lvl; lvl = cl(lvl + (c.up ? 1 : -1) * c.b * .28, .15, .9); c.end = lvl; });
-  function finish() { if (done) return; done = true; see(); box.classList.add('out'); setTimeout(() => box.remove(), 700); }
-  function see() { if (seen) return; seen = true; box.classList.add('see'); document.documentElement.classList.remove('intro-on'); try { sessionStorage.setItem('any:intro', '1'); } catch (e) { }
+  for (const k of KEYS) SP[k] = ANYI.canvas(k, 96, k === 'note' ? { sym: '$' } : k === 'coin' ? { color: '#e3c06a' } : {});
+  const COIN = ANYI.canvas('coin', 200, { color: '#e3c06a' });
+  const spr = (img, px, py, s, r = 0, a = 1) => { if (a <= .01 || s < 1) return; x.globalAlpha = a; const c = Math.cos(r) * d, sn = Math.sin(r) * d; x.setTransform(c, sn, -sn, c, px * d, py * d); x.drawImage(img, -s / 2, -s / 2, s, s); };
+  const reset = (a = 1) => { x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = a; };
+  // the shelves: rows of things sliding past, alternate rows the other way
+  function build() { const gap = Math.max(64, Math.min(96, H / 8)), n = Math.ceil(H / gap) + 1, sp = gap * 1.45;
+    for (let r = 0; r < n; r++) { const items = [], count = Math.ceil(W / sp) + 3;
+      for (let i = 0; i < count; i++) items.push({ k: KEYS[(r * 13 + i * 7) % KEYS.length], s: gap * (.46 + .16 * rnd(r * 61 + i)), rot: (rnd(r * 61 + i, 2) - .5) * .5, ts: 0, p0: null });
+      rows.push({ y: (r + .5) * gap, v: (30 + 26 * (r % 3)) * (r % 2 ? -1 : 1), sp, off: rnd(r, 3) * sp, items }); } }
+  const rowX = (row, i, t) => { const L = row.items.length * row.sp; let p = (i * row.sp + row.off + row.v * t) % L; if (p < 0) p += L; return p - row.sp; };
+  // the ANY box, exactly as the hero draws it: sage flaps, a dark mouth, cream and sage walls, the ✱ on the front
+  const K = .866, B = 26, HB = 21;
+  const geo = (ox, oy, S, sq = 1) => { const hb = HB * sq, bw = B * (1 + (1 - sq) * .6); return { S, hb, bw, P: (a, b, c) => [ox + (a - b) * K * S * bw / B, oy + (a + b) * .5 * S * bw / B - c * S * sq] }; };
+  const poly = (pts, fill) => { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fillStyle = fill; x.fill(); x.stroke(); };
+  function boxBack(g, f) { const { P } = g; x.strokeStyle = '#0f1311'; x.lineWidth = 2; x.lineJoin = 'round';
+    if (f > .02) { poly([P(0, 0, HB), P(0, B, HB), P(-4 * f, B, HB + 10 * f), P(-4 * f, 0, HB + 10 * f)], '#8fa595'); poly([P(0, 0, HB), P(B, 0, HB), P(B, -4 * f, HB + 10 * f), P(0, -4 * f, HB + 10 * f)], '#b9cbbd'); }
+    poly([P(0, 0, HB), P(B, 0, HB), P(B, B, HB), P(0, B, HB)], '#070908'); }
+  function boxFront(g, f) { const { P, S } = g; x.strokeStyle = '#0f1311'; x.lineWidth = 2;
+    poly([P(0, B, HB), P(B, B, HB), P(B, B, 0), P(0, B, 0)], '#f2f1ec'); poly([P(B, B, HB), P(B, 0, HB), P(B, 0, 0), P(B, B, 0)], '#a9bfae');
+    if (f > .02) { poly([P(0, B, HB), P(B, B, HB), P(B, B + 6 * f, HB + 1), P(0, B + 6 * f, HB + 1)], '#dcdad1'); poly([P(B, 0, HB), P(B, B, HB), P(B + 6 * f, B, HB + 1), P(B + 6 * f, 0, HB + 1)], '#8fa595'); }
+    const s0 = P(B * .5, B, HB * .45); x.save(); x.translate(s0[0], s0[1]); x.transform(K, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * 4, Math.max(2, S * .5), '#0f1311'); x.restore(); }
+  // where the hero draws its box (the camera ends there)
+  function heroGeo() { const c = document.getElementById('heroCv'); if (!c) return null; const r = c.getBoundingClientRect(); if (!r.width || !r.height) return null;
+    return { ox: r.left + r.width * .5, oy: r.top + r.height * .52, S: Math.min(r.width * .9, r.height * .95) / 100 }; }
+  // the hand-off: the page wakes up under the fading ground
+  function handoff() { if (handed) return; handed = true;
+    const sc = document.getElementById('scene'); if (sc) { sc.style.transition = 'none'; sc.classList.add('vis'); }
+    const hc = document.getElementById('heroCv'); if (hc) hc.style.opacity = '0';
+    root.classList.remove('intro-on'); box.classList.add('see'); size(); tgt = heroGeo(); try { sessionStorage.setItem('any:intro', '1'); } catch (e) { }
     window.ANY_INTRO_DONE = true; dispatchEvent(new Event('any:intro')); }
-  box.addEventListener('click', finish); addEventListener('keydown', finish, { once: true }); setTimeout(finish, 7500);
+  function finish() { if (done) return; done = true; handoff(); box.classList.add('out'); setTimeout(() => box.remove(), 650); }
+  const skip = () => { if (!t0 || handed) return finish(); jump = Math.max(jump, 4.45 - (performance.now() - t0) / 1000); };
+  box.addEventListener('click', skip); addEventListener('keydown', skip, { once: true }); setTimeout(finish, 8500);
+  const fly = [], DROPS = 15;
   function frame(T) {
-    if (done) return; requestAnimationFrame(frame); if (!t0) t0 = T; const t = (T - t0) / 1000;
-    x.clearRect(0, 0, W, H);
-    const S = Math.min(W, H) * .2, cx = W / 2, cy = H * .48, big = Math.max(W, H) * .62;
-    // ---------------------------------------------------------------- 1 · everything spirals in (0 → 1.7s)
-    const vt = t / 1.7;
-    if (t < 2.1) {
-      x.save(); x.strokeStyle = 'rgba(242,241,236,.10)'; x.lineWidth = 1; x.setLineDash([2, 7]);
-      for (let i = 0; i < 4; i++) { const rr = (S * (1.1 + i * .75)) * (1 - io3(vt) * .85); if (rr < 4) continue; x.lineDashOffset = -t * 30 * (i % 2 ? 1 : -1); x.beginPath(); x.ellipse(cx, cy, rr, rr * .62, 0, 0, Math.PI * 2); x.stroke(); }
-      x.restore();
-      let absorbed = 0;
-      for (const p of swirl) { const u = cl((t - p.dl) / (1.7 - p.dl)); if (u >= 1) { absorbed++; continue; } if (u <= 0) continue;
-        const e = io3(u), r = big * p.r * (1 - e), ang = p.a + p.spin * Math.pow(u, .8) + t * .35, px = cx + Math.cos(ang) * r, py = cy + Math.sin(ang) * r * .62, sz = S * p.s * (.3 + .7 * (1 - e));
-        // a short trail behind each thing
-        const ang2 = ang - .12, r2 = r * 1.04; x.strokeStyle = 'rgba(242,241,236,.07)'; x.lineWidth = Math.max(1, sz * .12); x.lineCap = 'round'; x.beginPath(); x.moveTo(cx + Math.cos(ang2) * r2, cy + Math.sin(ang2) * r2 * .62); x.lineTo(px, py); x.stroke();
-        sprite(p.k, px, py, sz, p.rot + u * 4, cl(u * 5) * (u > .9 ? (1 - u) / .1 : 1)); }
-      swirl.absorbed = absorbed;
+    if (done) return; requestAnimationFrame(frame); if (!t0) { t0 = T; box.style.background = 'transparent'; }
+    const t = (T - t0) / 1000 + jump; if (!rows.length) build();
+    reset(); x.clearRect(0, 0, W, H);
+    // the ground, fading away at the hand-off
+    const bgA = 1 - ioC((t - 4.5) / .8); if (bgA > 0) { reset(bgA); x.fillStyle = '#0f1311'; x.fillRect(0, 0, W, H); }
+    const cx = W / 2, cy = H * .47, Si = Math.min(W * .9, H) * .0088;
+    // ------------------------------------------------ 1 · the shelves scroll past, then everything is pulled into the middle
+    if (t < 2.4) {
+      const lineA = .1 * cl(t / .4) * (1 - cl((t - 1.1) / .5)); if (lineA > 0) { reset(lineA); x.strokeStyle = '#f2f1ec'; x.lineWidth = 1; x.beginPath(); for (const r of rows) { x.moveTo(0, r.y + r.sp * .36); x.lineTo(W, r.y + r.sp * .36); } x.stroke(); }
+      const maxD = Math.hypot(W, H) / 2; let last = null, lastAt = -1;
+      rows.forEach((row, ri) => { const fade = cl((t - ri * .04) / .35);
+        row.items.forEach((it, i) => {
+          if (!it.p0) { const px = rowX(row, i, 1.15), dist = Math.hypot(px - cx, row.y - cy) / maxD; it.ts = 1.15 + dist * .3; }
+          let px, py, s = it.s, a = fade, r = it.rot;
+          if (t < it.ts) { px = rowX(row, i, t); py = row.y; }
+          else { if (!it.p0) it.p0 = [rowX(row, i, it.ts), row.y]; const u = cl((t - it.ts) / .62); if (u >= 1) { if (it.ts > lastAt) { lastAt = it.ts; last = it; } return; }
+            const e = iC(u), ang = u * 1.5, dx = it.p0[0] - cx, dy = it.p0[1] - cy, c = Math.cos(ang), sn = Math.sin(ang);
+            px = cx + (dx * c - dy * sn) * (1 - e); py = cy + (dx * sn + dy * c) * (1 - e); s = it.s * (1 - .6 * e); a = fade * (u > .82 ? (1 - u) / .18 : 1); r = it.rot + u * 3; }
+          if (px < -80 || px > W + 80) return; spr(SP[it.k], px, py, s, r, a); }); });
+      // the middle flickers through everything that arrives, then settles into the coin
+      const cS = Si * 13, form = cl((t - 2.0) / .45);
+      if (last && form < 1) { const pulse = 1 - cl((t - (lastAt + .62)) / .16); spr(SP[last.k], cx, cy, cS * (.62 + .1 * pulse), 0, 1 - form); }
     }
-    // ---------------------------------------------------------------- 2 · they become one coin (1.2 → 2.3s), then it rises over the box
-    const ct = cl((t - 1.2) / .75), lift = out3((t - 2.15) / .55), drop = cl((t - 2.95) / .42);
-    const bx = cx, by = cy + S * .95;                      // the box's mouth sits here
-    const P = (a, b, c) => [bx + (a - b) * .866 * S / 100, by + (a + b) * .5 * S / 100 - c * S / 100];
-    const Wb = 100, Hb = 78;
-    const mouth = P(Wb / 2, Wb / 2, Hb);
-    let coinY = cy - S * .55 * lift, coinS = S * .78 * back(ct);
-    if (drop > 0) { const f = drop * drop; coinY = (cy - S * .55) + (mouth[1] + S * .1 - (cy - S * .55)) * f; coinS = S * .78 * (1 - .35 * f); }
-    // the shockwave when the coin is whole
-    const sw = cl((t - 1.75) / .6); if (sw > 0 && sw < 1) { x.strokeStyle = `rgba(227,192,106,${(1 - sw) * .7})`; x.lineWidth = 2; x.beginPath(); x.ellipse(cx, cy, S * (.4 + sw * 2.6), S * (.4 + sw * 2.6) * .62, 0, 0, Math.PI * 2); x.stroke();
-      x.strokeStyle = `rgba(242,241,236,${(1 - sw) * .5})`; x.lineWidth = 1.5; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2 + .2, r1 = S * (.55 + sw * 1.1), r2 = S * (.75 + sw * 1.6); x.beginPath(); x.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); x.stroke(); } }
-    // ---------------------------------------------------------------- 3 · the box draws itself (2.1 → 2.9s)
-    const draw = cl((t - 2.1) / .6), fl = cl((t - 2.5) / .4), gone = cl((t - 4.55) / .35);
-    const boxA = 1 - gone;
-    const edges = [[P(0, Wb, Hb), P(Wb, Wb, Hb)], [P(Wb, Wb, Hb), P(Wb, 0, Hb)], [P(Wb, 0, Hb), P(0, 0, Hb)], [P(0, 0, Hb), P(0, Wb, Hb)], [P(0, Wb, Hb), P(0, Wb, 0)], [P(Wb, Wb, Hb), P(Wb, Wb, 0)], [P(Wb, 0, Hb), P(Wb, 0, 0)], [P(0, Wb, 0), P(Wb, Wb, 0)], [P(Wb, Wb, 0), P(Wb, 0, 0)]];
-    const poly = (pts, fill) => { x.beginPath(); pts.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = fill; x.fill(); };
-    x.save(); x.globalAlpha = boxA; x.strokeStyle = '#f2f1ec'; x.lineWidth = Math.max(1.5, S * .018); x.lineJoin = 'round'; x.lineCap = 'round';
-    if (draw > 0) {
-      const fy = Hb + 34 * fl, fo = 16 * fl;
-      if (fl > 0) for (const q of [[P(0, 0, Hb), P(0, Wb, Hb), P(-fo, Wb, fy), P(-fo, 0, fy)], [P(0, 0, Hb), P(Wb, 0, Hb), P(Wb, -fo, fy), P(0, -fo, fy)]]) { poly(q, '#0f1311'); x.stroke(); }
-      if (draw > .3) poly([P(0, 0, Hb), P(Wb, 0, Hb), P(Wb, Wb, Hb), P(0, Wb, Hb)], '#070908');
-    }
-    x.restore();
-    // ---------------------------------------------------------------- 4 · trades tick across the top, each drips its 1% into the box (3.2 → 4.4s)
-    const tr0 = 3.2, band = Math.min(W * .8, S * 4.2), bL = cx - band / 2, bTop = cy - S * 2.05, bH = S * .95, n = candles.length, cw = band / n;
-    let landed = 0;
-    if (t > tr0 - .1 && boxA > 0) {
-      x.save(); x.globalAlpha = boxA * cl((t - tr0 + .1) / .2); x.strokeStyle = 'rgba(242,241,236,.12)'; x.lineWidth = 1; x.beginPath(); x.moveTo(bL - 10, bTop + bH + 8); x.lineTo(bL + band + 10, bTop + bH + 8); x.stroke(); x.restore();
-      candles.forEach((c, i) => { const ap = tr0 + i * .055; if (t < ap) return; const g = out3((t - ap) / .16), mx = bL + cw * (i + .5);
-        const o = bTop + bH * (1 - c.base), e = bTop + bH * (1 - (c.base + (c.end - c.base) * g)), hi = Math.min(o, e) - bH * c.w * g, lo = Math.max(o, e) + bH * c.w * g, col = c.end >= c.base ? '#5ea86c' : '#e0594d';
-        x.save(); x.globalAlpha = boxA; x.strokeStyle = 'rgba(242,241,236,.55)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(mx, hi); x.lineTo(mx, lo); x.stroke();
-        x.fillStyle = col; x.fillRect(mx - cw * .3, Math.min(o, e), cw * .6, Math.max(2, Math.abs(e - o))); x.restore();
-        // the 1%: a gold drop falling from the candle into the box
-        const dt = (t - ap - .1) / .55; if (dt > 0) { if (dt >= 1) { landed++; return; } const sx = mx, sy = Math.min(o, e), ex = mouth[0] + (i - n / 2) * S * .02, ey = mouth[1] + S * .05, u = dt;
-          const px = sx + (ex - sx) * u, py = sy + (ey - sy) * u * u - Math.sin(u * Math.PI) * S * .25;
-          x.save(); x.globalAlpha = boxA; x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(px, py, Math.max(2.5, S * .04), 0, Math.PI * 2); x.fill(); x.restore(); } });
-    }
-    // the pile inside the box: a gold coin per landed drip, stacking in the opening
-    if (draw > .3 && boxA > 0) { x.save(); x.globalAlpha = boxA; x.beginPath(); [P(0, 0, Hb), P(Wb, 0, Hb), P(Wb, Wb, Hb), P(0, Wb, Hb)].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.clip();
-      for (let i = 0; i < landed; i++) { const col = i % 5, row = Math.floor(i / 5), px = mouth[0] + (col - 2) * S * .14 + (row % 2) * S * .07, py = mouth[1] + S * .18 - row * S * .06;
-        x.fillStyle = '#a8862f'; x.beginPath(); x.ellipse(px, py + 2, S * .085, S * .042, 0, 0, Math.PI * 2); x.fill(); x.fillStyle = '#e3c06a'; x.beginPath(); x.ellipse(px, py, S * .085, S * .042, 0, 0, Math.PI * 2); x.fill(); }
-      x.restore(); }
-    // the coin, spinning while it forms, falling into the box
-    if (ct > 0 && drop < 1 && boxA > 0) { const spin = drop > 0 ? 1 : Math.max(.14, Math.abs(Math.cos(t * 7.5 * (1 - ct)))); x.save(); x.globalAlpha = boxA * cl(ct * 3); x.translate(cx, coinY); x.scale(spin, 1);
-      x.drawImage(SP.coin, -coinS / 2, -coinS / 2, coinS, coinS); x.restore(); }
-    // the front walls over the pile, with the ✱ on the left face
-    x.save(); x.globalAlpha = boxA; x.strokeStyle = '#f2f1ec'; x.lineWidth = Math.max(1.5, S * .018); x.lineJoin = 'round'; x.lineCap = 'round';
-    if (draw >= .5) { poly([P(0, Wb, Hb), P(Wb, Wb, Hb), P(Wb, Wb, 0), P(0, Wb, 0)], '#0f1311'); poly([P(Wb, Wb, Hb), P(Wb, 0, Hb), P(Wb, 0, 0), P(Wb, Wb, 0)], '#0f1311'); }
-    for (const [a, b] of edges.slice(0, Math.ceil(edges.length * draw))) { x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); }
-    if (draw >= 1) { const c0 = P(Wb * .5, Wb, Hb * .45); x.save(); x.translate(...c0); x.transform(.866, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * .15, Math.max(1.5, S * .033), '#e3c06a'); x.restore(); }
-    x.restore();
-    // ---------------------------------------------------------------- 5 · anything bursts out over the page (4.35 → 5.6s)
-    const bt = t - 4.35;
-    if (bt > 0) { if (!seen) see();
-      for (const p of fly) { const u = bt - p.dl; if (u <= 0) continue; const v = S * 5.2 * p.v, gy = S * 7.5;
-        const px = mouth[0] + Math.cos(p.a) * v * u, py = mouth[1] + Math.sin(p.a) * v * u + .5 * gy * u * u;
-        sprite(p.k, px, py, S * p.s * (1 + u * .5), p.r + p.vr * u, cl(u * 6) * (1 - cl((u - .75) / .45))); } }
-    if (t > 5.75) finish();
+    // ------------------------------------------------ 2 · the coin
+    const form = cl((t - 2.0) / .5), coinIn = oB(form);
+    const ring = cl((t - 2.12) / .7); if (ring > 0 && ring < 1) { reset((1 - ring) * .65); x.strokeStyle = '#e3c06a'; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, Si * (7 + ring * 30), 0, Math.PI * 2); x.stroke();
+      reset((1 - ring) * .35); x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, Si * (7 + ring * 18), 0, Math.PI * 2); x.stroke(); }
+    // ------------------------------------------------ 3 · the box rises, the coin drops in
+    const rise = oB((t - 2.3) / .8), flap = oB((t - 2.65) / .55), boxY0 = H * .58 + Si * 4;
+    const hoverY = boxY0 - Si * (HB + 18);
+    const landAt = 3.4, bump = cl((t - landAt) / .42), sqLand = 1 - .085 * Math.sin(bump * Math.PI) * (1 - bump);
+    let landed = 0; const dropT = i => 3.55 + i * .065 + .5;     // when drop i lands
+    for (let i = 0; i < DROPS; i++) if (t >= dropT(i)) landed++;
+    const lastDrop = (() => { let m = -9; for (let i = 0; i < DROPS; i++) if (t >= dropT(i)) m = dropT(i); return m; })(), sqDrop = 1 - .03 * Math.max(0, 1 - (t - lastDrop) / .18);
+    // the camera: centred, then onto the hero's box
+    const hv = handed && tgt ? ioC((t - 4.45) / .85) : 0;
+    const ox = lerp(cx, tgt ? tgt.ox : cx, hv), oy = lerp(boxY0 + (1 - rise) * (H * .6), tgt ? tgt.oy : boxY0, hv), S = lerp(Si, tgt ? tgt.S : Si, hv);
+    const g = geo(ox, oy, S, sqLand * sqDrop), mouth = g.P(B / 2, B / 2, HB), boxA = t < 5.36 ? 1 : 0;
+    if (t >= 5.3 && !frame.shown) { frame.shown = true; const hc = document.getElementById('heroCv'); if (hc) hc.style.opacity = ''; }   // the hero's identical box takes over under ours
+    if (t >= 2.3 && boxA > 0) { reset(boxA); boxBack(g, flap); }
+    // the coin: centre → hovering over the box → falling into the mouth
+    if (form > 0) { const hov = ioC((t - 2.45) / .6), fall = cl((t - (landAt - .34)) / .34);
+      if (fall < 1) { let y = lerp(cy, hoverY, hov), s = Si * 13 * (.4 + .6 * coinIn); if (fall > 0) { y = lerp(hoverY, mouth[1] + S * 5, fall * fall); s *= 1 - .25 * fall; }
+        const spin = form < 1 ? Math.max(.2, Math.abs(Math.cos((1 - form) * 9))) : 1; reset(); x.globalAlpha = boxA; const c = d; x.setTransform(c * spin, 0, 0, c, cx * d, y * d); x.drawImage(COIN, -s / 2, -s / 2, s, s); } }
+    // the 1% drips, falling into the mouth (drawn before the front walls so the box swallows them)
+    const bandW = Math.min(W * .84, S * 74), bandL = ox - bandW / 2, bandTop = hoverY - Si * 8, bandH = Si * 15, ca = 1 - cl((t - 4.45) / .3);
+    const cw = bandW / DROPS;
+    if (t > 3.5 && boxA > 0) for (let i = 0; i < DROPS; i++) { const ap = 3.55 + i * .065, u = (t - ap - .05) / .45; if (u <= 0 || u >= 1) continue;
+      const sx = bandL + cw * (i + .5), sy = bandTop + bandH * .5, ex = mouth[0] + (i - DROPS / 2) * S * .5, ey = mouth[1] + S * 2;
+      const px = lerp(sx, ex, u), py = lerp(sy, ey, u * u) - Math.sin(u * Math.PI) * S * 4; reset(boxA); x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(px, py, Math.max(2.5, S * .55), 0, Math.PI * 2); x.fill(); }
+    // the pile rising inside the mouth as the drips land
+    const pileK = ['egg', 'gold', 'banana', 'chart', 'coffee'], ph = cl(landed / DROPS) * (1 - cl((t - 4.5) / .2));
+    if (ph > 0 && boxA > 0) pileK.forEach((k, i) => { const off = (i - 2) * S * 4.2; spr(SP[k], mouth[0] + off, mouth[1] + S * 6 - ph * S * (7 + (i % 2) * 2.5), S * 8.5, (i - 2) * .18, boxA); });
+    if (t >= 2.3 && boxA > 0) { reset(boxA); boxFront(g, flap); }
+    // the trades, a chart ticking up above the box
+    if (t > 3.45 && ca > 0) { for (let i = 0; i < DROPS; i++) { const ap = 3.55 + i * .065, gr = oC((t - ap) / .22); if (gr <= 0) continue; const h0 = rnd(i, 7), up = rnd(i, 9) > .35, mx = bandL + cw * (i + .5);
+        const base = bandTop + bandH * (.75 - i / DROPS * .45), len = bandH * (.12 + h0 * .25) * gr, top = up ? base - len : base, wick = bandH * .08 * gr;
+        reset(ca); x.strokeStyle = 'rgba(242,241,236,.6)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(mx, top - wick); x.lineTo(mx, top + len + wick); x.stroke();
+        x.fillStyle = up ? '#5fd38d' : '#ef6f6f'; x.fillRect(mx - cw * .28, top, cw * .56, Math.max(2, len)); } }
+    // ------------------------------------------------ 4 · the hand-off: anything bursts out over the page
+    if (t >= 4.45) { handoff(); if (!fly.length) { for (let i = 0; i < 12; i++) { const a = -Math.PI / 2 + (rnd(i, 4) - .5) * 1.8, v = S * (46 + rnd(i, 5) * 26);
+          fly.push({ k: KEYS[(i * 7 + 3) % KEYS.length], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 1.2, vr: (rnd(i, 6) - .5) * 6, s: S * (6.5 + rnd(i, 8) * 3), t: t + i * .03 }); } }
+      for (const f of fly) { const u = t - f.t; if (u <= 0) continue; spr(SP[f.k], f.x + f.vx * u, f.y + f.vy * u + S * 31 * u * u, f.s, f.vr * u, cl(u * 8) * (1 - cl((u - .55) / .3))); } }
+    reset();
+    if (t > 5.6) finish();
   }
   requestAnimationFrame(frame);
 })();
