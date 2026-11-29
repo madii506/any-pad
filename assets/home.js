@@ -18,57 +18,84 @@
     ['gold', 'eggs', 'jpy', 'tsla', 'bonk', 'coffee'].map(id => c.by[id]).filter(Boolean).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.append(ANYI.el(t, 24)); b.append(t.id === 'jpy' ? 'The yen' : t.name); b.onclick = () => hs.set(t.id === 'jpy' ? 'yen' : t.name); tr.append(b); });
     const mt = $('#mintTry'); ['bonk', 'wif', 'popcat', 'jup'].map(id => c.by[id]).filter(Boolean).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.append(ANYI.el(t, 24)); b.append('$' + t.unit); b.onclick = () => { $('#mintQ').value = t.held.mint; look(); }; mt.append(b); }); });
 
-  // ---------------------------------------------------------------- the hero scene: anything bursts out of the box and piles up
+  // ---------------------------------------------------------------- the hero scene: a coin is paired to a thing, trades tick above the box,
+  // each one's 1% drips into it, and the thing it's paired to bursts out and piles up. The pair changes every few seconds.
+  // A click throws out a handful and says what one SOL buys of it, live.
   (() => { const cv = $('#heroCv'); if (!cv) return;
-    const KEYS = ['gold', 'egg', 'satellite', 'note', 'coffee', 'chart', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'btc', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange', 'coin'];
-    let flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false;
-    // click the scene: the box throws out a handful of things and says what one SOL buys of one of them, live
-    let burstN = 0, labels = []; cv.style.cursor = 'pointer';
-    cv.addEventListener('pointerdown', () => { burstN = 6; const c = catalog.last; if (!c || !c.sol.price) return; const pool = c.things.filter(t => t.price && (t.cat === 'everyday' || t.cat === 'energy' || t.cat === 'farm' || t.cat === 'life' || t.cat === 'metals' || t.cat === 'stocks' || ['jpy', 'eur', 'gbp', 'btc', 'bonk'].includes(t.id)));
-      const t = pool[(Math.random() * pool.length) | 0]; if (t && !window.ANYVIDEO) labels.push({ text: `1 SOL = ${A.qty(c.sol.price / t.price)} ${A.label(t)}`, age: 0 }); });
+    const KEYS = ['gold', 'egg', 'coffee', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange'];
+    const PAIRS = ['eggs', 'gold', 'tsla', 'jpy', 'bonk', 'coffee', 'wti', 'btc', 'nvda', 'house', 'eur', 'bananas', 'aapl', 'wif'];
+    let flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false, burstN = 0, labels = [], pi = 0, pairAt = -9, cur = null, candles = [], tCandle = 0, drips = [], lvl = .5, flash = 0;
+    cv.style.cursor = 'pointer';
+    const pairs = () => { const c = catalog.last; return c ? PAIRS.map(id => c.by[id]).filter(t => t && t.price != null) : []; };
+    cv.addEventListener('pointerdown', () => { burstN = 6; const c = catalog.last; if (!c || !c.sol.price || !cur) return; if (!window.ANYVIDEO) labels.push({ text: `1 SOL = ${A.qty(c.sol.price / cur.price)} ${A.label(cur)}`, age: 0 }); });
     cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; });
     cv.addEventListener('pointerleave', () => { mx = my = 0; });
     after(() => { started = true; });
+    const spawn = (mouth, S, wide) => { const own = cur && Math.random() < .72, side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (wide ? .12 + Math.random() * .7 : .25 + Math.random() * .55), sp = S * (wide ? 40 + Math.random() * 22 : 34 + Math.random() * 16);
+      flying.push({ th: own ? cur : null, k: own ? null : KEYS[(Math.random() * KEYS.length) | 0], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.25, r: 0, vr: (Math.random() - .5) * 5, s: S * (7 + Math.random() * 3) }); };
+    const drawIt = (x, f) => f.th ? ANYI.drawT(x, f.th, f.x, f.y, f.s, { rot: f.r }) : ANYI.draw(x, f.k, f.x, f.y, f.s, { rot: f.r });
+    const rr = (x, X, Y, W, H, R) => { x.beginPath(); x.roundRect(X, Y, W, H, R); };
     loop(cv, (T, dt) => {
       const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000;
-      const S = Math.min(w * .9, h * .95) / 100, k = .866, ox = w * .5 + mx * -14, oy = h * .52 + my * -10;
+      // the pair: a new thing every 3.4 seconds
+      const P0 = pairs(); if (P0.length && (!cur || t - pairAt > 3.4)) { cur = P0[pi++ % P0.length]; pairAt = t; }
+      const S = Math.min(w * .9, h * .95) / 100, k = .866, ox = w * .5 + mx * -14, oy = h * .54 + my * -10;
       const B = 26, Hb = 21, P = (a, b, c) => [ox + (a - b) * k * S, oy + (a + b) * .5 * S - c * S];
-      const floorY = P(B, B, 0)[1];
+      const floorY = P(B, B, 0)[1], boxTop = oy - (Hb + 10) * S, mouth = P(B / 2, B / 2, Hb);
       x.strokeStyle = INK; x.lineWidth = 1.6; x.lineJoin = 'round'; x.lineCap = 'round';
-      // floor
       x.save(); x.globalAlpha = .25; x.beginPath(); x.moveTo(w * .02, floorY); x.lineTo(w * .98, floorY); x.stroke(); x.restore();
-      // back flaps and the opening
+      // ---- the trades: a candle every half second on a little chart above the box; each one drips its 1% into the mouth
+      const cL = w * .56 + mx * -8, cR = w - 10 + mx * -8, cT = 12, cB = Math.min(h * .27, boxTop - 16), cw = 11, maxN = Math.max(6, Math.floor((cR - cL) / cw));
+      if (started && t - tCandle > .5) { tCandle = t; const up = Math.random() < .58, mv = (.05 + Math.random() * .14) * (up ? 1 : -1), o = lvl; lvl = clamp(lvl + mv, .12, .88);
+        candles.push({ o, c: lvl, hi: Math.max(o, lvl) + Math.random() * .06, lo: Math.min(o, lvl) - Math.random() * .06, born: t }); if (candles.length > maxN + 1) candles.shift();
+        drips.push({ t0: t, i: candles.length - 1 }); }
+      if (cB - cT > 24) { const slide = clamp((t - tCandle) / .5) * cw, Y = v => cB - (cB - cT) * v;
+        x.save(); x.globalAlpha = .14; x.beginPath(); x.moveTo(cL, cB + 4); x.lineTo(cR, cB + 4); x.stroke(); x.restore();
+        candles.forEach((c, i) => { const cx = cR - (candles.length - 1 - i) * cw - cw / 2 + cw - slide, g = ease((t - c.born) / .25); if (cx < cL) return; const ya = Y(c.o), yb = Y(c.o + (c.c - c.o) * g), col = c.c >= c.o ? '#5fd38d' : '#ef6f6f';
+          x.save(); x.globalAlpha = Math.min(1, (cx - cL) / 30); x.strokeStyle = 'rgba(242,241,236,.45)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, Y(c.hi)); x.lineTo(cx, Y(c.lo)); x.stroke(); x.fillStyle = col; x.fillRect(cx - 3.5, Math.min(ya, yb), 7, Math.max(2, Math.abs(yb - ya))); x.restore(); }); }
+      // ---- the box: sage flaps, a dark mouth
       const back = [[P(0, 0, Hb), P(0, B, Hb), P(-4, B, Hb + 10), P(-4, 0, Hb + 10)], [P(0, 0, Hb), P(B, 0, Hb), P(B, -4, Hb + 10), P(0, -4, Hb + 10)]];
-      // the box is the ANY mark: sage flaps, a dark mouth, cream and sage walls
-      const DK = '#0f1311'; x.save(); x.strokeStyle = DK; x.lineWidth = 2;
+      x.save(); x.strokeStyle = BG; x.lineWidth = 2;
       back.forEach((q, j) => { x.fillStyle = j ? '#b9cbbd' : '#8fa595'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
       x.fillStyle = '#070908'; x.beginPath(); [P(0, 0, Hb), P(B, 0, Hb), P(B, B, Hb), P(0, B, Hb)].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); x.restore();
-      // things burst out of the mouth, fly an arc and land on the pile
-      const mouth = P(B / 2, B / 2, Hb);
-      if (started && t - tSpawn > .42) { tSpawn = t; const side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (.25 + Math.random() * .55);
-        const sp = S * (34 + Math.random() * 16); flying.push({ k: KEYS[(Math.random() * KEYS.length) | 0], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.25, r: 0, vr: (Math.random() - .5) * 5, s: S * (7 + Math.random() * 3) }); }
+      if (flash > 0) { flash = Math.max(0, flash - dt * 3); x.save(); x.globalAlpha = flash * .5; x.fillStyle = GOLD; x.beginPath(); x.ellipse(mouth[0], mouth[1], S * 9, S * 4.5, 0, 0, 7); x.fill(); x.restore(); }
+      // the 1% drips: from the newest candle into the mouth (drawn before the walls, so the box swallows them)
+      drips = drips.filter(d => { const u = (t - d.t0 - .15) / .75; if (u >= 1) { flash = 1; return false; } if (u <= 0) return true; const c = candles[Math.min(d.i, candles.length - 1)];
+        const sx = cR - cw / 2, sy = cB - (cB - cT) * (c ? Math.max(c.o, c.c) : .5) - 6, px = sx + (mouth[0] - sx) * u, py = sy + (mouth[1] + S * 2 - sy) * u * u - Math.sin(u * Math.PI) * S * 6;
+        x.save(); x.fillStyle = GOLD; x.beginPath(); x.arc(px, py, Math.max(2.5, S * .75), 0, 7); x.fill(); x.restore(); return true; });
+      // ---- what it's paired to bursts out of the mouth, flies an arc and lands on the pile
+      if (started && t - tSpawn > .42) { tSpawn = t; spawn(mouth, S, false); }
+      while (burstN > 0) { burstN--; spawn(mouth, S, true); }
       for (const f of flying) { f.vy += S * 62 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt;
-        const land = floorY - f.s * .38 - pileHeight(f.x) ; if (f.vy > 0 && f.y >= land) { f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
-      while (burstN > 0) { burstN--; const side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (.12 + Math.random() * .7), sp = S * (40 + Math.random() * 22);
-        flying.push({ k: KEYS[(Math.random() * KEYS.length) | 0], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.3, r: 0, vr: (Math.random() - .5) * 6, s: S * (7 + Math.random() * 3) }); }
+        const land = floorY - f.s * .38 - pileHeight(f.x); if (f.vy > 0 && f.y >= land) { f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
       flying = flying.filter(f => !f.dead && f.x > -40 && f.x < w + 40);
       if (pile.length > 46) pile.shift();
       function pileHeight(xx) { let hgt = 0; for (const p of pile) if (Math.abs(p.x - xx) < p.s * .6) hgt = Math.max(hgt, floorY - p.y + p.s * .2); return hgt; }
-      for (const p of pile) { const age = t - p.born, a = pile.length > 40 && p === pile[0] ? .4 : 1; x.globalAlpha = a; ANYI.draw(x, p.k, p.x, p.y, p.s, { rot: p.r }); x.globalAlpha = 1; }
-      // the front walls (cut in the ground colour so the coins vanish inside), the * on the left face
+      for (const p of pile) { x.globalAlpha = pile.length > 40 && p === pile[0] ? .4 : 1; drawIt(x, p); x.globalAlpha = 1; }
+      // the front walls, the * on the left face
       const fr = [[P(0, B, Hb), P(B, B, Hb), P(B, B, 0), P(0, B, 0)], [P(B, B, Hb), P(B, 0, Hb), P(B, 0, 0), P(B, B, 0)]];
-      x.save(); x.strokeStyle = '#0f1311'; x.lineWidth = 2;
+      x.save(); x.strokeStyle = BG; x.lineWidth = 2;
       fr.forEach((q, j) => { x.fillStyle = j ? '#a9bfae' : '#f2f1ec'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
       const fl = [[P(0, B, Hb), P(B, B, Hb), P(B, B + 6, Hb + 1), P(0, B + 6, Hb + 1)], [P(B, 0, Hb), P(B, B, Hb), P(B + 6, B, Hb + 1), P(B + 6, 0, Hb + 1)]];
       fl.forEach((q, j) => { x.fillStyle = j ? '#8fa595' : '#dcdad1'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
-      const s0 = P(B * .5, B, Hb * .45); x.translate(...s0); x.transform(k, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * 4, 2.6, '#0f1311'); x.restore();
-      for (const f of flying) ANYI.draw(x, f.k, f.x, f.y, f.s, { rot: f.r });
+      const s0 = P(B * .5, B, Hb * .45); x.translate(...s0); x.transform(k, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * 4, 2.6, BG); x.restore();
+      for (const f of flying) drawIt(x, f);
+      // ---- the pair tag: your coin ⟷ the thing it's paired to, flipping to the next one
+      if (cur) { const tw = Math.min(w * .5, 260), th = 56, tx = 10 + mx * -8, ty = 12 + my * -6, compact = tw < 220, f = ease((t - pairAt) / .5), out = clamp((t - pairAt - 3.0) / .35);
+        x.save(); rr(x, tx, ty, tw, th, 16); x.fillStyle = '#161c19'; x.fill(); x.strokeStyle = 'rgba(242,241,236,.13)'; x.lineWidth = 1; x.stroke();
+        ANYI.draw(x, 'coin', tx + 26, ty + th / 2, 30, { color: GOLD, rot: Math.sin(t * 1.6) * .08 });
+        if (!compact) { x.font = '600 12px SG'; x.fillStyle = INK; x.textBaseline = 'middle'; x.fillText('Your coin', tx + 46, ty + th / 2 - 7); x.font = '500 9.5px JB'; x.fillStyle = SAGE; x.fillText('PAIRED TO', tx + 46, ty + th / 2 + 9); }
+        const lx0 = tx + (compact ? 46 : 112), lx1 = tx + tw - 44; x.strokeStyle = 'rgba(227,192,106,.5)'; x.setLineDash([2, 4]); x.lineDashOffset = -t * 16; x.beginPath(); x.moveTo(lx0, ty + th / 2); x.lineTo(lx1, ty + th / 2); x.stroke(); x.setLineDash([]);
+        const sx = lx0 + (lx1 - lx0) * ((t * .45) % 1); x.fillStyle = GOLD; x.beginPath(); x.arc(sx, ty + th / 2, 2.6, 0, 7); x.fill();
+        // the thing flips in (and out before the next one)
+        const sc = f * (1 - out); x.save(); x.translate(tx + tw - 24, ty + th / 2); x.scale(1, Math.max(.02, sc)); ANYI.drawT(x, cur, 0, 0, 32); x.restore();
+        if (!compact) { x.globalAlpha = sc; x.font = '600 12.5px IN'; x.fillStyle = INK; x.textAlign = 'right'; x.textBaseline = 'middle'; const nm = cur.name.length > 16 ? cur.name.slice(0, 15) + '…' : cur.name; x.fillText(nm, tx + tw - 46, ty + th / 2 - 7);
+          x.font = '500 9.5px JB'; x.fillStyle = SAGE; x.fillText(A.px(cur.price) + ' / ' + String(per(cur)).toUpperCase(), tx + tw - 46, ty + th / 2 + 9); x.textAlign = 'left'; x.globalAlpha = 1; }
+        x.restore(); }
+      // the click label
       labels = labels.filter(l => (l.age += dt) < 2.4);
       for (const l of labels) { const a = Math.min(1, l.age * 4) * (1 - Math.max(0, l.age - 1.8) / .6), yy = mouth[1] - S * 22 - l.age * S * 7; x.save(); x.globalAlpha = Math.max(0, a); x.font = '600 13px JB'; const tw = x.measureText(l.text).width, lx = Math.min(w - tw / 2 - 16, Math.max(tw / 2 + 16, mouth[0]));
-        x.fillStyle = '#e3c06a'; x.beginPath(); x.roundRect(lx - tw / 2 - 13, yy - 16, tw + 26, 31, 16); x.fill(); x.fillStyle = '#0f1311'; x.textAlign = 'center'; x.fillText(l.text, lx, yy + 4.5); x.restore(); }
-      // speed ticks round the mouth
-      x.save(); x.globalAlpha = .5; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .34 + Math.sin(t * 3 + i) * .03, r0 = S * 15, r1 = S * (18 + Math.sin(t * 6 + i * 1.7) * 1.2);
-        x.beginPath(); x.moveTo(mouth[0] + Math.cos(a) * r0, mouth[1] - S * 3 + Math.sin(a) * r0 * .7); x.lineTo(mouth[0] + Math.cos(a) * r1, mouth[1] - S * 3 + Math.sin(a) * r1 * .7); x.stroke(); } x.restore();
+        x.fillStyle = GOLD; x.beginPath(); x.roundRect(lx - tw / 2 - 13, yy - 16, tw + 26, 31, 16); x.fill(); x.fillStyle = BG; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(l.text, lx, yy + 4.5); x.restore(); }
     }); })();
 
   // ---------------------------------------------------------------- tickers: everything with its live price
@@ -84,7 +111,7 @@
       x.font = '500 11px JB'; x.fillStyle = SAGE; x.fillText('PAIR IT TO', bx + 16, by + 24); x.font = '500 16px IN'; x.fillStyle = INK; x.fillText(wd.slice(0, n), bx + 104, by + 26);
       if ((t * 2 | 0) % 2) x.fillRect(bx + 106 + x.measureText(wd.slice(0, n)).width, by + 12, 2, 18);
       if (u > .55) { const a = clamp((u - .55) * 5); x.globalAlpha = a; x.fillStyle = '#1b221e'; x.beginPath(); x.roundRect(bx, by + 50 + (1 - a) * 6, bw, 46, 14); x.fill();
-        ANYI.draw(x, ['egg', 'gold', 'note', 'coin'][i], bx + 24, by + 73 + (1 - a) * 6, 26, { sym: '¥', color: '#d99a46' }); x.font = '600 13px IN'; x.fillStyle = INK; x.fillText(['Eggs', 'Gold', 'Japanese Yen', 'BONK'][i], bx + 46, by + 70 + (1 - a) * 6);
+        { const c = catalog.last, tt = c && c.by[['eggs', 'gold', 'jpy', 'bonk'][i]]; if (tt) ANYI.drawT(x, tt, bx + 24, by + 73 + (1 - a) * 6, 26); else ANYI.draw(x, ['egg', 'gold', 'coin', 'coin'][i], bx + 24, by + 73 + (1 - a) * 6, 26); } x.font = '600 13px IN'; x.fillStyle = INK; x.fillText(['Eggs', 'Gold', 'Japanese Yen', 'BONK'][i], bx + 46, by + 70 + (1 - a) * 6);
         x.font = '500 10px JB'; x.fillStyle = SAGE; x.fillText(['DOZENS', 'GRAMS', 'JPY', 'BONK'][i], bx + 46, by + 85 + (1 - a) * 6); x.globalAlpha = 1; } },
     stamp(x, w, h, t) { const u = (t % 3) / 3, cx = w / 2, cy = h * .52, cw = w * .62, ch = 76;
       x.fillStyle = '#1b221e'; x.strokeStyle = 'rgba(242,241,236,.2)'; x.lineWidth = 1.2; x.beginPath(); x.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, 14); x.fill(); x.stroke();
@@ -238,7 +265,7 @@
       // the number counts toward the target
       const k = Math.min(1, (performance.now() - S.t0) / 700), e = 1 - Math.pow(1 - k, 3); S.shown = S.from + (S.units - S.from) * e; $('#mOut').textContent = qty(S.shown);
       const s = Math.max(22, Math.min(40, w / 16)), live = S.objs.filter(o => !o.gone);
-      while (live.length < S.want) { const o = { k: t.icon || 'coin', opt: { sym: t.sym, color: t.color, letter: (t.icon || 'coin') === 'coin' ? (t.unit || '').slice(0, 3) : null }, x: w / 2 + (Math.random() - .5) * w * .5, y: -40 - Math.random() * 160, vy: 0, r: (Math.random() - .5) * 2, vr: (Math.random() - .5) * 3, land: false }; S.objs.push(o); live.push(o); }
+      while (live.length < S.want) { const o = { th: t, x: w / 2 + (Math.random() - .5) * w * .5, y: -40 - Math.random() * 160, vy: 0, r: (Math.random() - .5) * 2, vr: (Math.random() - .5) * 3, land: false }; S.objs.push(o); live.push(o); }
       while (live.length > S.want) { const o = live.pop(); o.gone = true; o.vy = -160 - Math.random() * 120; }
       const sl = slots(w, h, s, live.length);
       // the shelf
@@ -246,8 +273,8 @@
       x.fillStyle = 'rgba(242,241,236,.04)'; x.fillRect(30, h - 46 + s * .45, w - 60, 10);
       live.forEach((o, i) => { const [tx, ty] = sl[i]; if (!o.land) { o.vy += 1400 * dt; o.y += o.vy * dt; o.x += (tx - o.x) * Math.min(1, dt * 4); o.r += o.vr * dt; if (o.y >= ty) { o.y = ty; o.land = true; o.vy = 0; o.bounce = 1; } }
         else { o.x += (tx - o.x) * Math.min(1, dt * 8); o.y += (ty - o.y) * Math.min(1, dt * 8); o.r *= Math.pow(.02, dt); if (o.bounce > 0) o.bounce = Math.max(0, o.bounce - dt * 4); }
-        ANYI.draw(x, o.k, o.x, o.y - (o.bounce ? Math.sin(o.bounce * Math.PI) * 6 : 0), s, { ...o.opt, rot: o.r * .15 }); });
-      S.objs = S.objs.filter(o => { if (!o.gone) return true; o.vy += 300 * dt; o.y += o.vy * dt; o.a = (o.a ?? 1) - dt * 2; if (o.a <= 0) return false; x.globalAlpha = Math.max(0, o.a); ANYI.draw(x, o.k, o.x, o.y, s, o.opt); x.globalAlpha = 1; return true; });
+        ANYI.drawT(x, o.th, o.x, o.y - (o.bounce ? Math.sin(o.bounce * Math.PI) * 6 : 0), s, { rot: o.r * .15 }); });
+      S.objs = S.objs.filter(o => { if (!o.gone) return true; o.vy += 300 * dt; o.y += o.vy * dt; o.a = (o.a ?? 1) - dt * 2; if (o.a <= 0) return false; x.globalAlpha = Math.max(0, o.a); ANYI.drawT(x, o.th, o.x, o.y, s); x.globalAlpha = 1; return true; });
       // the 1%: small gold coins dropping onto the top of the pile, one trade at a time
       S.fees = S.fees || []; if (!RM && S.want && Math.random() < dt * 2.4) S.fees.push({ x: w / 2 + (Math.random() - .5) * s * 3, y: -16, vy: 40 });
       const top = sl.length ? Math.min(...sl.map(p => p[1])) - s * .6 : h - 60;
@@ -295,9 +322,9 @@
       const lp = pan(lx, ly, -1), rp = pan(rx, ry, 1);
       const da = { sym: S.a.sym, color: S.a.color, letter: (S.a.icon || 'coin') === 'coin' ? String(S.a.unit || '').slice(0, 3) : null }, db = { sym: S.b.sym, color: S.b.color, letter: (S.b.icon || 'coin') === 'coin' ? String(S.b.unit || '').slice(0, 3) : null };
       // left: one of A. right: a heap of B (one object stands for many when the number is big)
-      const fallA = (1 - ease(S.drop)) * 120; ANYI.draw(x, S.a.icon || 'coin', lx, lp - sz * .42 - fallA, sz, { ...da, rot: Math.sin(t * 1.6) * .05 });
+      const fallA = (1 - ease(S.drop)) * 120; ANYI.drawT(x, S.a, lx, lp - sz * .42 - fallA, sz, { rot: Math.sin(t * 1.6) * .05 });
       const n = S.r >= 1 ? Math.max(1, Math.min(15, Math.round(Math.log10(1 + S.r) * 4.5))) : 1, bs = S.r >= 1 ? sz * .62 : sz * Math.max(.38, Math.pow(S.r, .18) * .7);
-      let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 5 - row); for (let i = 0; i < cnt && k < n; i++, k++) { const d = Math.min(1, Math.max(0, S.drop * 1.6 - k * .06)); ANYI.draw(x, S.b.icon || 'coin', rx + (i - (cnt - 1) / 2) * bs * .86, rp - bs * .38 - row * bs * .66 - (1 - ease(d)) * 140, bs, { ...db, rot: (k % 3 - 1) * .12 }); } }
+      let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 5 - row); for (let i = 0; i < cnt && k < n; i++, k++) { const d = Math.min(1, Math.max(0, S.drop * 1.6 - k * .06)); ANYI.drawT(x, S.b, rx + (i - (cnt - 1) / 2) * bs * .86, rp - bs * .38 - row * bs * .66 - (1 - ease(d)) * 140, bs, { rot: (k % 3 - 1) * .12 }); } }
       x.font = `500 ${w < 500 ? 10 : 11}px JB`; x.fillStyle = '#9aa59d'; x.textAlign = 'center'; const tl = '1 ' + one(S.a).toUpperCase(), tr = qty(S.r).toUpperCase() + ' ' + String(label(S.b)).toUpperCase(), cl = (tx, X) => { const hw = x.measureText(tx).width / 2 + 6; return Math.min(w - hw, Math.max(hw, X)); };
       if (!window.ANYVIDEO) { x.fillText(tl, cl(tl, lx), lp + 46); x.fillText(tr, cl(tr, rx), rp + 46); } x.textAlign = 'left'; }); })();
 

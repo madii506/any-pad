@@ -61,8 +61,8 @@
   // a pile, drawn: one object per share of the pile, up to a shelf's worth; an empty shelf until the first round
   function pileCv(cv, t, units) { const n = units ? Math.min(60, Math.max(1, Math.round(Math.log10(1 + units) * 12))) : 0, key = t.icon || 'coin', opt = { sym: t.sym, color: t.color, letter: key === 'coin' && t.unit ? t.unit.slice(0, 3) : null };
     loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const base = h - 30, s = 30; x.strokeStyle = 'rgba(242,241,236,.2)'; x.beginPath(); x.moveTo(20, base + 16); x.lineTo(w - 20, base + 16); x.stroke();
-      if (!n) { x.font = '500 11px JB'; x.fillStyle = '#6c776f'; x.textAlign = 'center'; x.fillText('THE SHELF IS EMPTY', w / 2, h / 2); x.textAlign = 'left'; ANYI.draw(x, key, w / 2, h / 2 + 40, 34, { ...opt, rot: Math.sin(T / 600) * .1 }); return; }
-      let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 9 - row); for (let i = 0; i < cnt && k < n; i++, k++) ANYI.draw(x, key, w / 2 + (i - (cnt - 1) / 2) * s, base - row * (s * .82), s, opt); } }); }
+      if (!n) { x.font = '500 11px JB'; x.fillStyle = '#6c776f'; x.textAlign = 'center'; x.fillText('THE SHELF IS EMPTY', w / 2, h / 2); x.textAlign = 'left'; ANYI.drawT(x, t, w / 2, h / 2 + 40, 34, { rot: Math.sin(T / 600) * .1 }); return; }
+      let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 9 - row); for (let i = 0; i < cnt && k < n; i++, k++) ANYI.drawT(x, t, w / 2 + (i - (cnt - 1) / 2) * s, base - row * (s * .82), s); } }); }
 
   function cardOf(k, c) { const t = c && c.by && c.by[k.thing];
     return `<a class="card cc" href="/coin?m=${k.mint}"><img class="pic" src="${esc(k.image || '/fav-180.png')}" alt="" loading="lazy" onerror="this.src='/fav-180.png'"><div><b>$${esc(k.symbol)}</b><small>${esc(k.name)} · paired to ${esc(t ? t.name : k.thing)}</small><small>${big(k.mcapUsd)} mcap · ${k.graduated ? 'graduated' : num(k.progress || 0, 1) + '% of the curve'}</small></div><div class="bar2"><i style="width:${Math.min(100, k.progress || 0)}%"></i></div></a>`; }

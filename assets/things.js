@@ -161,9 +161,20 @@ window.ANYI = (() => {
     const wrap = document.createElement('span'); wrap.className = 'ti'; wrap.style.width = wrap.style.height = px + 'px';
     const i = new Image(); i.alt = ''; i.width = i.height = px; i.decoding = 'async';
     if (t.logo && t.cat !== 'metals') { i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.className = 'tl'; i.dataset.fk = t.cat === 'stocks' ? 'chart' : 'coin'; i.dataset.fl = (t.unit || '?').slice(0, 3); i.dataset.px = px; i.setAttribute('onerror', 'ANYI.fb(this)'); i.src = t.logo; }
+    else if (t.cat === 'money') { i.className = 'td'; i.src = src('coin', px, { letter: (t.unit || '').slice(0, 3), color: '#c9ced6' }); }   // no single flag: its ISO code, never a made-up symbol
     else { i.className = 'td'; i.src = src(t.icon || 'coin', px, { sym: t.sym, color: t.color, letter: t.icon === 'coin' && t.unit ? t.unit.slice(0, 3) : null }); }
     wrap.append(i); return wrap;
   }
   function fb(i) { i.removeAttribute('onerror'); i.className = 'td'; i.src = src(i.dataset.fk || 'coin', +i.dataset.px || 32, { letter: i.dataset.fk === 'coin' ? i.dataset.fl : null }); }
-  return { draw, canvas, el, fb, src, star, shade, keys: Object.keys(D) };
+  // on a canvas: a thing's real logo (stocks, tokens, flags) clipped round once it has loaded, the drawn object until then
+  const imgs = {};
+  function logoImg(t) { if (!t || !t.logo || t.cat === 'metals') return null; let im = imgs[t.logo];
+    if (!im) { im = imgs[t.logo] = new Image(); im.referrerPolicy = 'no-referrer'; im.decoding = 'async'; im.onerror = () => { im.bad = true; }; im.src = t.logo; }
+    return im.complete && im.naturalWidth && !im.bad ? im : null; }
+  function drawT(x, t, cx, cy, size, opt = {}) { const im = logoImg(t);
+    if (im) { const r = size * .42; x.save(); x.translate(cx, cy); if (opt.rot) x.rotate(opt.rot); x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.save(); x.clip(); x.drawImage(im, -r, -r, r * 2, r * 2); x.restore();
+      x.lineWidth = Math.max(1, size * .035); x.strokeStyle = 'rgba(15,19,17,.55)'; x.stroke(); x.restore(); return; }
+    if (t && t.cat === 'money') return draw(x, 'coin', cx, cy, size, { rot: opt.rot, letter: (t.unit || '').slice(0, 3), color: '#c9ced6' });
+    draw(x, (t && t.icon) || 'coin', cx, cy, size, { sym: t && t.sym, color: t && t.color, letter: t && t.icon === 'coin' && t.unit ? t.unit.slice(0, 3) : null, ...opt }); }
+  return { draw, drawT, logoImg, canvas, el, fb, src, star, shade, keys: Object.keys(D) };
 })();
