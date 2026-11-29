@@ -189,6 +189,17 @@
         const dir = groups.indexOf(g) % 2 ? -1 : 1; let lastT = 0; const go = T => { const dt = lastT ? Math.min(.05, (T - lastT) / 1000) : 0; lastT = T; if (!hover && !document.hidden && !document.documentElement.classList.contains('intro-on')) { pos += dt * 22 * dir; const half = row.scrollWidth / 2; if (pos > half) pos -= half; if (pos < 0) pos += half; row.scrollLeft = pos; } else pos = row.scrollLeft; requestAnimationFrame(go); };
         if (dir < 0) pos = row.scrollWidth / 4; requestAnimationFrame(go); } } });
 
+  // ---------------------------------------------------------------- moving today: the biggest 24h moves on the shelves (tokens and stocks), live
+  (() => { const up = $('#mvUp'), dn = $('#mvDn'); if (!up) return; let prev = {};
+    const row = (t, mx, i) => { const c = t.change, w = Math.max(4, Math.min(100, Math.abs(c) / mx * 100)), moved = prev[t.id] != null && prev[t.id] !== t.price;
+      return `<a class="mv${moved ? (t.price > prev[t.id] ? ' fu' : ' fd') : ''}" href="/thing?id=${t.id}" style="--i:${i}">${ANYI.el(t, 30).outerHTML}<span class="mn"><b>${esc(t.name)}</b><small>${esc(A.CATS[t.cat] || t.cat)}</small></span><span class="mp">${A.px(t.price)}</span><span class="chg ${c >= 0 ? 'up' : 'dn'}">${c >= 0 ? '+' : ''}${c.toFixed(Math.abs(c) < 10 ? 2 : 1)}%</span><i class="mb ${c >= 0 ? 'up' : 'dn'}" style="--w:${w}%"></i></a>`; };
+    onCatalog(c => { if (!c) return; const L = c.things.filter(t => t.price != null && t.change != null && isFinite(t.change) && !t.thin);
+      if (L.length < 4) { $('#movers').classList.add('hide'); return; } $('#movers').classList.remove('hide');
+      const g = L.filter(t => t.change > 0).sort((a, b) => b.change - a.change).slice(0, 6), l = L.filter(t => t.change < 0).sort((a, b) => a.change - b.change).slice(0, 6), mx = Math.max(...[...g, ...l].map(t => Math.abs(t.change)), 1);
+      up.innerHTML = `<span class="mvt up">Up</span>` + (g.map((t, i) => row(t, mx, i)).join('') || '<div class="dim">Nothing is up right now.</div>');
+      dn.innerHTML = `<span class="mvt dn">Down</span>` + (l.map((t, i) => row(t, mx, i)).join('') || '<div class="dim">Nothing is down right now.</div>');
+      prev = Object.fromEntries(c.things.map(t => [t.id, t.price])); }); })();
+
   // ---------------------------------------------------------------- the warehouse board: real coins, or an honest empty floor
   Promise.all([api('coins').catch(() => null), api('history').catch(() => ({ rows: [] })), catalog().catch(() => null)]).then(([cs, h, c]) => {
     const ch = $('#whChip'), el = $('#whBoard');
