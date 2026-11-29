@@ -25,11 +25,20 @@
   (() => { const cv = $('#heroCv'); if (!cv) return;
     const KEYS = ['gold', 'egg', 'coffee', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange'];
     const PAIRS = ['eggs', 'gold', 'tsla', 'jpy', 'bonk', 'coffee', 'wti', 'btc', 'nvda', 'house', 'eur', 'bananas', 'aapl', 'wif'];
-    let kick = 0, flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false, burstN = 0, labels = [], pi = 0, pairAt = -9, cur = null, candles = [], tCandle = 0, drips = [], lvl = .5, flash = 0;
+    let grab = null, hist = [], gx = 0, gy = 0, eaten = 0, kick = 0, flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false, burstN = 0, labels = [], pi = 0, pairAt = -9, cur = null, candles = [], tCandle = 0, drips = [], lvl = .5, flash = 0;
     cv.style.cursor = 'pointer';
     const pairs = () => { const c = catalog.last; return c ? PAIRS.map(id => c.by[id]).filter(t => t && t.price != null) : []; };
-    cv.addEventListener('pointerdown', () => { burstN = 6; const c = catalog.last; if (!c || !c.sol.price || !cur) return; if (!window.ANYVIDEO) labels.push({ text: `1 SOL = ${A.qty(c.sol.price / cur.price)} ${A.label(cur)}`, age: 0 }); });
-    cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; });
+    // grab anything in the air (or on the floor) and throw it; throw it back into the box and the box spits out three more
+    const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const hit = (px, py) => { let best = null, bd = Infinity; for (const arr of [flying, pile]) for (const f of arr) { const d = Math.hypot(f.x - px, f.y - py); if (d < f.s * .6 && d < bd) { bd = d; best = [arr, f]; } } return best; };
+    cv.addEventListener('pointerdown', e => { const [px, py] = pt(e);
+      if (e.pointerType !== 'touch') { const hh = hit(px, py); if (hh) { const [arr, f] = hh; arr.splice(arr.indexOf(f), 1); delete f.born; grab = f; gx = px; gy = py; hist = [[px, py, performance.now()]]; try { cv.setPointerCapture(e.pointerId); } catch (er) { } cv.style.cursor = 'grabbing'; return; } }
+      burstN = 6; const c = catalog.last; if (!c || !c.sol.price || !cur) return; if (!window.ANYVIDEO) labels.push({ text: `1 SOL = ${A.qty(c.sol.price / cur.price)} ${A.label(cur)}`, age: 0 }); });
+    cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; const [px, py] = pt(e);
+      if (grab) { gx = px; gy = py; hist.push([px, py, performance.now()]); if (hist.length > 6) hist.shift(); } else if (e.pointerType !== 'touch') cv.style.cursor = hit(px, py) ? 'grab' : 'pointer'; });
+    const drop = () => { if (!grab) return; const a = hist[0], b = hist[hist.length - 1], dts = Math.max(16, b[2] - a[2]) / 1000;
+      grab.vx = Math.max(-2600, Math.min(2600, (b[0] - a[0]) / dts)); grab.vy = Math.max(-2600, Math.min(2600, (b[1] - a[1]) / dts)); grab.vr = grab.vx / 90; grab.thrown = true; flying.push(grab); grab = null; cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
     cv.addEventListener('pointerleave', () => { mx = my = 0; });
     after(() => { started = true; });
     const spawn = (mouth, S, wide) => { kick = Math.min(1.6, kick + (wide ? .55 : .5)); const own = cur && Math.random() < .72, side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (wide ? .12 + Math.random() * .7 : .25 + Math.random() * .55), sp = S * (wide ? 40 + Math.random() * 22 : 34 + Math.random() * 16);
@@ -67,8 +76,12 @@
       // ---- what it's paired to bursts out of the mouth, flies an arc, lands, and fades away: nothing piles up
       if (started && t - tSpawn > .42) { tSpawn = t; spawn(mouth, S, false); }
       while (burstN > 0) { burstN--; spawn(mouth, S, true); }
+      const top = [P(0, 0, Hb), P(B, 0, Hb), P(B, B, Hb), P(0, B, Hb)], inMouth = (px, py) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = top[i], [xj, yj] = top[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) c = !c; } return c; };
       for (const f of flying) { f.vy += S * 62 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt;
-        const land = floorY - f.s * .38; if (f.vy > 0 && f.y >= land) { f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
+        if (f.thrown && f.vy > 0 && inMouth(f.x, f.y + f.s * .2)) { f.dead = true; eaten++; flash = 1; kick = 1.6; burstN += 3; if (!window.ANYVIDEO) labels.push({ text: eaten === 1 ? 'Back in the box ✱' : `${eaten} back in the box`, age: 0 }); continue; }
+        const land = floorY - f.s * .38; if (f.vy > 0 && f.y >= land) { if (f.thrown && f.vy > S * 60) { f.y = land; f.vy *= -.42; f.vx *= .7; f.vr *= -.6; continue; } f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
+      // the box opens wide when something is carried toward it
+      if (grab && Math.hypot(grab.x - mouth[0], grab.y - mouth[1]) < S * 30) kick = Math.max(kick, 1.2);
       flying = flying.filter(f => !f.dead && f.x > -40 && f.x < w + 40);
       pile = pile.filter(p => t - p.born < .95);
       for (const p of pile) { const u = t - p.born, a = 1 - clamp((u - .25) / .7), sq = u < .14 ? 1 - Math.sin(u / .14 * Math.PI) * .12 : 1;
@@ -81,6 +94,7 @@
       fl.forEach((q, j) => { x.fillStyle = j ? '#8fa595' : '#dcdad1'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
       const s0 = P(B * .5, B, Hb * .45); x.translate(...s0); x.transform(k, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * 4, 2.6, BG); x.restore();
       for (const f of flying) drawIt(x, f);
+      if (grab) { const ex = gx - grab.x; grab.x += ex * Math.min(1, dt * 20); grab.y += (gy - grab.y) * Math.min(1, dt * 20); grab.r += (Math.max(-.6, Math.min(.6, ex * .02)) - grab.r) * Math.min(1, dt * 10); drawIt(x, { ...grab, s: grab.s * 1.18 }); }
       // ---- the pair tag: your coin ⟷ the thing it's paired to, flipping to the next one
       if (cur) { const tw = Math.min(w * .5, 260), th = 56, tx = 10 + mx * -8, ty = 12 + my * -6, compact = tw < 220, f = ease((t - pairAt) / .5), out = clamp((t - pairAt - 3.0) / .35);
         x.save(); rr(x, tx, ty, tw, th, 16); x.fillStyle = '#161c19'; x.fill(); x.strokeStyle = 'rgba(242,241,236,.13)'; x.lineWidth = 1; x.stroke();
@@ -145,14 +159,23 @@
       if (from >= 0 && u < 1) { const [ax, ay] = pos(pts[from], w, h), mxx = (ax + cx) / 2, myy = Math.min(ay, cy) - Math.hypot(cx - ax, cy - ay) * .28, qx = (1 - e) * (1 - e) * ax + 2 * (1 - e) * e * mxx + e * e * cx, qy = (1 - e) * (1 - e) * ay + 2 * (1 - e) * e * myy + e * e * cy;
         x.save(); x.strokeStyle = 'rgba(227,192,106,.5)'; x.setLineDash([3, 5]); x.lineWidth = 1.2; x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(mxx, myy, cx, cy); x.stroke(); x.restore(); ANYI.drawT(x, SOLT, qx, qy, fs * 1.2); } }); })();
 
-  // ---------------------------------------------------------------- the close: the dice picks something for you and shows the coin you'd get
+  // ---------------------------------------------------------------- the close: a case opening. A strip of real things spins past a marker,
+  // slows down and stops on one; that one is the coin you'd get, with its picture and what one SOL buys of it right now.
   (() => { const b = $('#cDice'), out = $('#cRes'); if (!b) return; let busy = false;
-    b.onclick = async () => { if (busy) return; const c = await catalog().catch(() => null); if (!c) return; busy = true; const pool = c.things.filter(t => t.price != null && !String(t.id).startsWith('m-'));
-      let t = pool[(Math.random() * pool.length) | 0]; b.classList.add('roll');
-      for (let k = 0; k < (RM ? 1 : 9); k++) { t = pool[(Math.random() * pool.length) | 0]; out.innerHTML = `<div class="crow spin"><b>${esc(t.name)}</b></div>`; await sleep(55 + k * 14); }
-      b.classList.remove('roll'); const n = c.sol.price ? c.sol.price / t.price : null;
-      out.innerHTML = `<a class="ccoin" href="/launch?thing=${encodeURIComponent(t.id)}"><img src="${A.pic(t)}" alt="" width="92" height="92"><div><small>Your coin, paired to</small><b>${esc(t.name)}</b><em>${n ? `1 SOL = ${A.qty(n)} ${esc(label(t))}` : esc(t.src || '')}</em></div><span class="btn gold sm">Launch it <span class="ar">→</span></span></a>`;
-      if (A.burst) A.burst(t); busy = false; }; })();
+    b.onclick = async () => { if (busy) return; const c = await catalog().catch(() => null); if (!c) return; busy = true; b.classList.add('roll'); b.disabled = true;
+      const pool = c.things.filter(t => t.price != null && !String(t.id).startsWith('m-')), pick = () => pool[(Math.random() * pool.length) | 0];
+      const N = 46, WIN = 40, tiles = Array.from({ length: N }, pick), t = tiles[WIN];
+      out.innerHTML = `<div class="case"><i class="cmark" aria-hidden="true"></i><div class="ctrack">${tiles.map((x, i) => `<div class="ctile${['crypto', 'memes'].includes(x.cat) ? ' hot' : ''}" data-i="${i}">${ANYI.el(x, 48).outerHTML}<b>${esc(x.name)}</b></div>`).join('')}</div></div>`;
+      const case_ = $('.case', out), track = $('.ctrack', out), tile = $('.ctile', track), tw = tile.getBoundingClientRect().width + 10, off = case_.clientWidth / 2 - tw / 2 + 5;
+      const end = -(WIN * tw - off) - (Math.random() - .5) * tw * .7, dur = RM ? 0 : 4200;
+      track.style.transform = `translateX(${off}px)`; void track.offsetWidth;
+      track.style.transition = `transform ${dur}ms cubic-bezier(.08,.82,.17,1)`; track.style.transform = `translateX(${end}px)`;
+      // the marker ticks as each tile passes it
+      const mark = $('.cmark', out); let lastI = -1, t0 = performance.now(); const tick = T => { const m = new DOMMatrix(getComputedStyle(track).transform), i = Math.round((off - m.m41) / tw); if (i !== lastI) { lastI = i; mark.classList.remove('tk'); void mark.offsetWidth; mark.classList.add('tk'); } if (T - t0 < dur + 100) requestAnimationFrame(tick); }; if (!RM) requestAnimationFrame(tick);
+      await sleep(dur + 150); const win = $(`.ctile[data-i="${WIN}"]`, track); if (win) win.classList.add('win'); case_.classList.add('done');
+      const n = c.sol.price ? c.sol.price / t.price : null; await sleep(RM ? 0 : 450);
+      out.insertAdjacentHTML('beforeend', `<a class="ccoin" href="/launch?thing=${encodeURIComponent(t.id)}"><img src="${A.pic(t)}" alt="" width="92" height="92"><div><small>Your coin, paired to</small><b>${esc(t.name)}</b><em>${n ? `1 SOL = ${A.qty(n)} ${esc(label(t))}` : esc(t.src || '')}</em></div><span class="btn gold sm">Launch it <span class="ar">→</span></span></a>`);
+      if (A.burst) A.burst(t); b.classList.remove('roll'); b.disabled = false; b.lastChild.textContent = 'Spin again'; busy = false; }; })();
 
   // ---------------------------------------------------------------- a section index down the right edge on wide screens: where you are, one click to anywhere
   (() => { const secs = $$('main section.sec[id]').filter(s => $('.kick', s)); if (secs.length < 4 || !window.IntersectionObserver) return;
@@ -481,8 +504,34 @@
     let seen = false; const io = new IntersectionObserver(es => { seen = es[0].isIntersecting; if (seen && !busy) print(); }, { threshold: .3 }); io.observe(paper.parentElement);
     onCatalog(c => { if (c) { catalog.last = catalog.last || c; if (seen && !busy) print(); } }); })();
 
-  // ---------------------------------------------------------------- the close: things raining slowly behind the question
-  (() => { const cv = $('#closeCv'); if (!cv) return; const KEYS = ANYI.keys.filter(k => k !== 'box' && k !== 'coin'), R = ANYI.REAL; let drops = [];
-    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); if (drops.length < 26 && Math.random() < .2) drops.push({ k: KEYS[(Math.random() * KEYS.length) | 0], t: Math.random() < .4 ? R[(Math.random() * R.length) | 0] : null, x: Math.random() * w, y: -40, v: 30 + Math.random() * 50, r: Math.random() * 6, vr: (Math.random() - .5) * 1.2, s: 24 + Math.random() * 30, a: .18 + Math.random() * .3 });
-      drops = drops.filter(d => (d.y += d.v * dt) < h + 60); for (const d of drops) { d.r += d.vr * dt; x.globalAlpha = d.a; if (d.t && d.t.logo) ANYI.drawT(x, d.t, d.x, d.y, d.s, { rot: d.r * .15 }); else ANYI.draw(x, d.k, d.x, d.y, d.s, { rot: d.r }); } x.globalAlpha = 1; }); })();
+  // ---------------------------------------------------------------- the close: things raining behind the question. The pointer pushes
+  // them aside; a click anywhere in the band throws a fistful up into the air.
+  (() => { const cv = $('#closeCv'), sec = $('#close'); if (!cv) return; const KEYS = ANYI.keys.filter(k => k !== 'box' && k !== 'coin'), R = ANYI.REAL; let drops = [], px = -999, py = -999;
+    const one = (X, Y, vx = 0, vy = 30 + Math.random() * 50, a = .18 + Math.random() * .3) => ({ k: KEYS[(Math.random() * KEYS.length) | 0], t: Math.random() < .4 ? R[(Math.random() * R.length) | 0] : null, x: X, y: Y, vx, v: vy, r: Math.random() * 6, vr: (Math.random() - .5) * 1.2, s: 24 + Math.random() * 30, a });
+    sec.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; }, { passive: true }); sec.addEventListener('pointerleave', () => { px = py = -999; });
+    sec.addEventListener('click', e => { if (RM || e.target.closest('a,button,input,.srch,.ccoin,.case')) return; const r = cv.getBoundingClientRect(), X = e.clientX - r.left, Y = e.clientY - r.top;
+      for (let i = 0; i < 16; i++) { const an = -Math.PI / 2 + (Math.random() - .5) * 2.4, sp = 260 + Math.random() * 380; drops.push(one(X, Y, Math.cos(an) * sp, Math.sin(an) * sp, .55 + Math.random() * .35)); } });
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); if (drops.length < 26 && Math.random() < .2) drops.push(one(Math.random() * w, -40));
+      drops = drops.filter(d => d.y < h + 60 && d.x > -80 && d.x < w + 80); for (const d of drops) {
+        if (d.vx || d.v < 0 || d.v > 90) { d.v += 520 * dt; d.vx *= Math.pow(.6, dt); d.x += d.vx * dt; if (d.v > 80 && Math.abs(d.vx) < 20) { d.vx = 0; d.v = Math.max(80, d.v * Math.pow(.2, dt)); } }
+        const dx = d.x - px, dy = d.y - py, dd = Math.hypot(dx, dy); if (dd < 130 && dd > 1) { const f = (1 - dd / 130) * 900 * dt; d.x += dx / dd * f; d.y += dy / dd * f * .6; d.vr += (dx > 0 ? 1 : -1) * dt * 3; }
+        d.y += d.v * dt; d.r += d.vr * dt; x.globalAlpha = d.a; if (d.t && d.t.logo) ANYI.drawT(x, d.t, d.x, d.y, d.s, { rot: d.r * .15 }); else ANYI.draw(x, d.k, d.x, d.y, d.s, { rot: d.r }); } x.globalAlpha = 1; }); })();
+
+  // ---------------------------------------------------------------- fast scrolling bends the moving rows a little, then they spring back
+  (() => { if (RM) return; const els = $$('.prow, .tick, .kin'); if (!els.length) return; let last = scrollY, v = 0, raf = 0;
+    const step = () => { raf = 0; const dy = scrollY - last; last = scrollY; v += (dy - v) * .22; const sk = Math.max(-6, Math.min(6, v * .09));
+      els.forEach(e => { e.style.transform = Math.abs(sk) < .04 ? '' : `skewX(${(-sk).toFixed(2)}deg)`; }); if (Math.abs(v) > .03) raf = requestAnimationFrame(step); };
+    addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(step); }, { passive: true }); })();
+
+  // ---------------------------------------------------------------- the small mono labels decode in when they come into view
+  (() => { if (RM) return; const CH = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#$%✱';
+    const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const node = [...e.target.childNodes].find(n => n.nodeType === 3 && n.textContent.trim()); if (!node) return;
+      const full = node.textContent, t0 = performance.now(), go = T => { const p = Math.min(1, (T - t0) / 750), n = Math.floor(p * full.length);
+        node.textContent = full.slice(0, n) + [...full.slice(n)].map(c => /[\s·]/.test(c) ? c : CH[(Math.random() * CH.length) | 0]).join(''); if (p < 1) requestAnimationFrame(go); else node.textContent = full; }; requestAnimationFrame(go); }), { threshold: .6 });
+    $$('.sec .head .kick, .mvh .kick, .close .kick').forEach(k => io.observe(k)); })();
+
+  // ---------------------------------------------------------------- the main buttons lean toward the pointer when it comes close
+  if (!RM && matchMedia('(hover: hover)').matches) { const MAG = $$('.srch .go, #cDice, .head .btn'); MAG.forEach(b => b.classList.add('mag'));
+    addEventListener('pointermove', e => { for (const b of MAG) { const r = b.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) continue; const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), reach = Math.max(90, r.width * .9);
+      if (d < reach) b.style.transform = `translate(${(dx * .16).toFixed(1)}px, ${(dy * .24).toFixed(1)}px)`; else if (b.style.transform) b.style.transform = ''; } }, { passive: true }); }
 })();
