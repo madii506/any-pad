@@ -1,6 +1,6 @@
 {
   "cleanUrls": true,
-  "functions": { "api/any.js": { "maxDuration": 30, "includeFiles": "api/*.json" } },
+  "functions": { "api/any.js": { "maxDuration": 30, "includeFiles": "api/*.json" }, "api/pic.js": { "maxDuration": 15, "includeFiles": "api/pic-*.png" } },
   "headers": [
     { "source": "/(.*)", "headers": [ { "key": "X-Content-Type-Options", "value": "nosniff" }, { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }, { "key": "X-Frame-Options", "value": "SAMEORIGIN" } ] },
     { "source": "/img/(.*)", "headers": [ { "key": "Cache-Control", "value": "public, max-age=604800" } ] },
