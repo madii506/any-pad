@@ -138,7 +138,7 @@ async function catalog() {
     const mint = t.src.mint || (sy[t.id] && sy[t.id].mint);
     if (mint) { const j = jp[mint], good = j && symOk(t.src.check, j.symbol); let p = good && j.price != null ? j.price : null; o.src = SRC.jup; o.asOf = Date.now();
       if (t.src.xs && j) { if (j.stock && j.stock.price != null) { p = j.stock.price; o.src = SRC.xs; o.asOf = j.stock.at || Date.now(); } else if ((j.liquidity || 0) < THIN) { p = null; o.thin = true; } }
-      o.price = p != null ? p * (t.src.per || 1) : null; o.logo = (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good ? j.change : null; o.link = 'https://solscan.io/token/' + mint; o.mint = mint; o.per = t.src.per || 1; if (t.src.xs) o.xs = true; }
+      o.price = p != null ? p * (t.src.per || 1) : null; o.logo = (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good && !(t.src.xs && (j.liquidity || 0) < THIN) ? j.change : null; o.link = 'https://solscan.io/token/' + mint; o.mint = mint; o.per = t.src.per || 1; if (t.src.xs) o.xs = true; }
     if (t.held) { const hm = t.held.mint || t.src.mint || (sy[t.id] && sy[t.id].mint); if (hm) o.held = { symbol: t.held.symbol, mint: hm, decimals: t.held.decimals || (jp[hm] && jp[hm].decimals) || (sy[t.id] && sy[t.id].decimals) || 6, issuer: t.held.issuer || null, per: t.src.per || 1 }; }
     return o; });
   const sol = jp[WSOL.toBase58()] || {};
