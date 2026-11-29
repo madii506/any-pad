@@ -6,16 +6,16 @@
 <title>ANY · Thing</title>
 <meta name="description" content="A thing on ANY: its live price, its unit, how its pile is kept, and the coins paired to it.">
 <meta name="theme-color" content="#0f1311">
-<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=48">
-<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=48">
-<link rel="apple-touch-icon" href="/fav-180.png?v=48">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=49">
+<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=49">
+<link rel="apple-touch-icon" href="/fav-180.png?v=49">
 <meta property="og:title" content="ANY · Thing">
 <meta property="og:description" content="A thing on ANY: its live price, its unit, how its pile is kept, and the coins paired to it.">
 <meta property="og:image" content="https://any-pad.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://any-pad.vercel.app/og.png">
 <link rel="preload" href="/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/any.css?v=48">
+<link rel="stylesheet" href="/assets/any.css?v=49">
 </head>
 <body data-page="thing">
 <div id="grain" aria-hidden="true"></div>
@@ -38,13 +38,16 @@
       <div class="tpic"><img id="tPic" alt="" width="76" height="76"><div><b>Your coin’s picture</b><small>Every coin paired to it gets this picture, unless you bring your own.</small></div></div></div>
     <div class="card tcard rv" style="--d:1"><span class="kick">Its pile</span><div class="big" id="tPile" style="margin-top:12px">—</div><div style="color:var(--mute);margin-top:6px" id="tPileSub">from every coin paired to it</div><div class="pilebox"><canvas id="tCv"></canvas></div></div>
   </div>
+  <section class="sec hist hide" id="tHist" style="padding-top:60px"><div class="head"><div><span class="kick"><span class="st">✱</span>Over time</span><h2 class="h2" style="font-size:clamp(28px,3.4vw,40px);max-width:none" id="tHistH">Its price, year by year.</h2></div><div class="seg" id="tRange"><button data-r="1">1Y</button><button data-r="3" class="on">3Y</button><button data-r="6">All</button></div></div>
+    <div class="card hcard"><div class="hstats" id="tHstats"></div><div class="hbox"><canvas id="tHcv" aria-label="Price history chart"></canvas><div class="htip" id="tHtip"></div></div><small class="hsrc" id="tHsrc"></small></div></section>
   <section class="sec" style="padding-top:60px"><div class="head"><div><span class="kick"><span class="st">✱</span>About it</span><h2 class="h2" style="font-size:clamp(28px,3.4vw,40px);max-width:none" id="tAboutH">Where the number comes from.</h2></div></div>
     <div class="about"><div class="card tcard" id="tAbout"></div><div class="card tcard" id="tShelf"></div></div></section>
   <section class="sec" style="padding-top:60px"><div class="head"><div><span class="kick"><span class="st">✱</span>In other things</span><h2 class="h2" style="font-size:clamp(28px,3.4vw,40px);max-width:none" id="tOtherH">What it’s worth in everything else.</h2></div></div><div class="ograd" id="tOther"></div></section>
   <section class="sec" style="padding-top:60px"><div class="head"><div><span class="kick"><span class="st">✱</span>Coins paired to it</span></div></div><div id="tCoins"></div></section>
 </main>
-<script src="/assets/things.js?v=48"></script>
-<script src="/assets/any.js?v=48"></script>
-<script src="/assets/pages.js?v=48"></script>
+<script src="/assets/things.js?v=49"></script>
+<script src="/assets/any.js?v=49"></script>
+<script src="/assets/pages.js?v=49"></script>
+<script src="/assets/hist.js?v=49"></script>
 </body>
 </html>
