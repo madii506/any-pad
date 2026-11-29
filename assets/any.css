@@ -611,7 +611,8 @@ textarea.inp { height: 90px; padding: 14px 16px; resize: vertical; }
 .cmp { margin: 0 0 16px; padding: 18px; border-radius: var(--r); border: 1px solid rgba(169, 191, 174, .35); background: var(--card); animation: fqin .35s var(--ease); overflow-x: auto; }
 .cmp .ch { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; } .cmp .ext { all: unset; cursor: pointer; font: 600 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--mute); } .cmp .ext:hover { color: var(--ink); }
 .cmp .cols { display: grid; grid-template-columns: repeat(var(--n), minmax(150px, 1fr)); gap: 10px; }
-.cmp .cc { position: relative; padding: 14px; border-radius: 14px; background: var(--card2); display: grid; gap: 6px; justify-items: start; animation: cpop .45s var(--spring) backwards; }
+.cmp .cc { position: relative; padding: 14px; border-radius: 14px; background: var(--card2); display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 8px 12px; align-items: center; animation: cpop .45s var(--spring) backwards; }
+.cmp .cc:hover { transform: none; } .cmp .cc b { font-size: 16px; padding-right: 18px; } .cmp .cc .pv1, .cmp .cc > small { grid-column: 1 / -1; } .cmp .cc .pv1 small { display: inline; color: var(--sage); font: 500 11px var(--mono); }
 .cmp .cc .x { all: unset; position: absolute; top: 8px; right: 12px; cursor: pointer; color: var(--dim); font-size: 20px; line-height: 1; } .cmp .cc .x:hover { color: var(--ink); }
 .cmp .pv1 { font: 600 19px var(--disp); letter-spacing: -.02em; } .cmp .pv1 small { font: 500 11px var(--mono); color: var(--sage); }
 .cmp .cc > small { font: 500 10.5px var(--mono); color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
