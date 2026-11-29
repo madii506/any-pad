@@ -20,7 +20,7 @@
     const mt = $('#mintTry'); ['bonk', 'wif', 'popcat', 'jup'].map(id => c.by[id]).filter(Boolean).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.append(ANYI.el(t, 24)); b.append('$' + t.unit); b.onclick = () => { $('#mintQ').value = t.held.mint; look(); }; mt.append(b); }); });
 
   // ---------------------------------------------------------------- the hero scene: a coin is paired to a thing, trades tick above the box,
-  // each one's 1% drips into it, and the thing it's paired to bursts out and piles up. The pair changes every few seconds.
+  // each one's 1% drips into it, and the thing it's paired to bursts out, lands and fades. The pair changes every few seconds.
   // A click throws out a handful and says what one SOL buys of it, live.
   (() => { const cv = $('#heroCv'); if (!cv) return;
     const KEYS = ['gold', 'egg', 'coffee', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange'];
@@ -64,15 +64,15 @@
       drips = drips.filter(d => { const u = (t - d.t0 - .15) / .75; if (u >= 1) { flash = 1; return false; } if (u <= 0) return true; const c = candles[Math.min(d.i, candles.length - 1)];
         const sx = cR - cw / 2, sy = cB - (cB - cT) * (c ? Math.max(c.o, c.c) : .5) - 6, px = sx + (mouth[0] - sx) * u, py = sy + (mouth[1] + S * 2 - sy) * u * u - Math.sin(u * Math.PI) * S * 6;
         x.save(); x.fillStyle = GOLD; x.beginPath(); x.arc(px, py, Math.max(2.5, S * .75), 0, 7); x.fill(); x.restore(); return true; });
-      // ---- what it's paired to bursts out of the mouth, flies an arc and lands on the pile
+      // ---- what it's paired to bursts out of the mouth, flies an arc, lands, and fades away: nothing piles up
       if (started && t - tSpawn > .42) { tSpawn = t; spawn(mouth, S, false); }
       while (burstN > 0) { burstN--; spawn(mouth, S, true); }
       for (const f of flying) { f.vy += S * 62 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt;
-        const land = floorY - f.s * .38 - pileHeight(f.x); if (f.vy > 0 && f.y >= land) { f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
+        const land = floorY - f.s * .38; if (f.vy > 0 && f.y >= land) { f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
       flying = flying.filter(f => !f.dead && f.x > -40 && f.x < w + 40);
-      if (pile.length > 46) pile.shift();
-      function pileHeight(xx) { let hgt = 0; for (const p of pile) if (Math.abs(p.x - xx) < p.s * .6) hgt = Math.max(hgt, floorY - p.y + p.s * .2); return hgt; }
-      for (const p of pile) { x.globalAlpha = pile.length > 40 && p === pile[0] ? .4 : 1; drawIt(x, p); x.globalAlpha = 1; }
+      pile = pile.filter(p => t - p.born < .95);
+      for (const p of pile) { const u = t - p.born, a = 1 - clamp((u - .25) / .7), sq = u < .14 ? 1 - Math.sin(u / .14 * Math.PI) * .12 : 1;
+        x.save(); x.globalAlpha = a; drawIt(x, { ...p, y: p.y + (1 - a) * S * 2, s: p.s * sq * (.86 + .14 * a) }); x.restore(); }
       // the front walls, the * on the left face
       const fr = [[P(0, B, Hb), P(B, B, Hb), P(B, B, 0), P(0, B, 0)], [P(B, B, Hb), P(B, 0, Hb), P(B, 0, 0), P(B, B, 0)]];
       x.save(); x.strokeStyle = BG; x.lineWidth = 2;
