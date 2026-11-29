@@ -6,16 +6,16 @@
 <title>ANY</title>
 <meta name="description" content="Launch a memecoin and pair it to anything: gold, eggs, the yen, Tesla, BONK. 1% of every trade stacks its pile. On Raydium LaunchLab.">
 <meta name="theme-color" content="#0f1311">
-<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=51">
-<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=51">
-<link rel="apple-touch-icon" href="/fav-180.png?v=51">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=52">
+<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=52">
+<link rel="apple-touch-icon" href="/fav-180.png?v=52">
 <meta property="og:title" content="ANY">
 <meta property="og:description" content="Launch a memecoin and pair it to anything: gold, eggs, the yen, Tesla, BONK. 1% of every trade stacks its pile. On Raydium LaunchLab.">
-<meta property="og:image" content="https://any-pad.vercel.app/og.png?v=51">
+<meta property="og:image" content="https://any-pad.vercel.app/og.png?v=52">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://any-pad.vercel.app/og.png?v=51">
+<meta name="twitter:image" content="https://any-pad.vercel.app/og.png?v=52">
 <link rel="preload" href="/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/any.css?v=51">
+<link rel="stylesheet" href="/assets/any.css?v=52">
 </head>
 <body class="home">
 <div class="intro" id="intro" aria-hidden="true"><canvas></canvas></div>
@@ -76,8 +76,14 @@
       <div class="gk rv"><div><b>What you need</b><p>A Solana wallet (Phantom, Solflare or Backpack) and about 0.02 SOL for network fees, plus any dev buy you want. No sign-up, no email, no account.</p></div><div><b>What goes on-chain</b><p>Your coin’s name, ticker and picture, and a metadata link that carries the thing’s id. LaunchLab creates the mint and the curve, with ANY as the platform.</p></div><div><b>What ANY never touches</b><p>Your keys, your supply, your dev buy, your LP. Every transaction is built by the site and signed in your own wallet, never by ANY.</p></div></div>
   </section>
 
+  <section class="sec band" id="pics">
+    <div class="head"><div><span class="kick"><span class="st">✱</span>02 · The picture</span><h2>Every coin gets <span>its own box.</span></h2>
+      <p class="lead">No picture of your own? Your coin gets the ANY box, with the real logo or flag of what it’s paired to.</p></div><a class="btn ghost sm" href="/launch">Launch one →</a></div>
+    <div class="pwall rv" id="pwall" aria-label="Coin pictures"><div class="prow" id="pr1"><div class="run"></div></div><div class="prow r2" id="pr2"><div class="run"></div></div></div>
+  </section>
+
   <section class="sec" id="units">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>02 · Live</span><h2>What one SOL buys <span>right now.</span></h2>
+    <div class="head"><div><span class="kick"><span class="st">✱</span>03 · Live</span><h2>What one SOL buys <span>right now.</span></h2>
       <p class="lead">Every number here is live: SOL from Jupiter, money from the daily reference rates, groceries from the US Bureau of Labor Statistics. Drag the slider.</p></div><span class="chip" id="uChip"><i class="d"></i>Pricing…</span></div>
     <div class="units">
       <div class="card uctl rv">
@@ -93,8 +99,8 @@
       <div class="gk rv"><div><b>Where the numbers come from</b><p>Tokens from Jupiter, every minute. Currencies from daily reference rates. Groceries and pump prices from the US Bureau of Labor Statistics. Oil, metals and crops from the EIA and the IMF, through FRED.</p></div><div><b>Why some barely move</b><p>Jupiter prices tick all day and currencies once a day. Grocery prices and world commodity prices are monthly averages, so they change once a month.</p></div><div><b>How units are picked</b><p>The way you’d buy it: eggs by the dozen, coffee by the pound, oil by the barrel, gold by the gram, copper by the kilo, stocks by the share.</p></div></div>
   </section>
 
-  <section class="sec" id="scale">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>03 · Everything, in everything</span><h2>The exchange rate <span>of everything.</span></h2>
+  <section class="sec band" id="scale">
+    <div class="head"><div><span class="kick"><span class="st">✱</span>04 · Everything, in everything</span><h2>The exchange rate <span>of everything.</span></h2>
       <p class="lead">Put anything on the scale against anything else. Live prices on both sides, so the scale balances itself.</p></div><div class="scbtns"><button class="btn ghost sm" id="scRand" type="button">Random ↻</button><a class="btn ghost sm" id="scPost" target="_blank" rel="noopener" href="https://x.com/intent/post">Post it ↗</a></div></div>
     <div class="card scbox rv">
       <div class="scsel"><label><small>On the left</small><select id="scA" aria-label="Left side"></select></label><button class="scsw" id="scSw" type="button" aria-label="Swap sides">⇄</button><label><small>On the right</small><select id="scB" aria-label="Right side"></select></label></div>
@@ -105,7 +111,7 @@
   </section>
 
   <section class="sec" id="real">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>04 · The pile</span><h2>Bought for real, <span>or counted.</span></h2>
+    <div class="head"><div><span class="kick"><span class="st">✱</span>05 · The pile</span><h2>Bought for real, <span>or counted.</span></h2>
       <p class="lead">Some things trade on Solana. Some don’t. ANY handles both, and says which, on every page.</p></div></div>
     <div class="lanes">
       <div class="card lane rv"><span class="chip"><i class="d"></i>On Solana</span><h3>Every round buys it for real.</h3><p>Stablecoins, tokenized gold and stocks, majors and memecoins. The fees are swapped through Jupiter into the real token, and it sits in the pile wallet.</p><canvas id="laneA"></canvas><div class="eg" id="egA"></div></div>
@@ -114,8 +120,8 @@
       <div class="gk rv"><div><b>Who issues what</b><p>USDC and EURC by Circle, XAUt0 by Tether, xStocks by Backed. Each is a real token in the pile wallet, and each depends on its issuer.</p></div><div><b>When held turns counted</b><p>If a round finds no good Jupiter route for a held thing (none at all, or more than 3% price impact), that round sets its share aside in USDC, and the receipt says USDC.</p></div><div><b>Counted means recalculated</b><p>A counted pile is USDC. Its count in eggs or barrels is worked out again at every price update, so the count moves even when nothing is added.</p></div></div>
   </section>
 
-  <section class="sec" id="follow">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>05 · Follow the 1%</span><h2>From one trade <span>to the pile.</span></h2>
+  <section class="sec band" id="follow">
+    <div class="head"><div><span class="kick"><span class="st">✱</span>06 · Follow the 1%</span><h2>From one trade <span>to the pile.</span></h2>
       <p class="lead">Scroll through what happens to the 1% of a single trade, from the curve to the receipt.</p></div></div>
     <div class="story">
       <div class="stage"><div class="card stcv"><canvas id="fCv" aria-label="The 1% of a trade travelling to the pile"></canvas><div class="stbar"><i id="fBar"></i></div></div></div>
@@ -130,7 +136,7 @@
   </section>
 
   <section class="sec" id="math">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>06 · The math</span><h2>Trades in. <span>A pile out.</span></h2>
+    <div class="head"><div><span class="kick"><span class="st">✱</span>07 · The math</span><h2>Trades in. <span>A pile out.</span></h2>
       <p class="lead">Pick a thing and slide how much your coin trades on its curve. 1% of it goes to the pile, priced live. A calculator, not a forecast.</p></div></div>
     <div class="math">
       <div class="card mctl rv">
@@ -148,8 +154,8 @@
 
   <div class="kin" aria-hidden="true"><div class="kr" data-v="1"></div><div class="kr r2" data-v="-1"></div></div>
 
-  <section class="sec" id="coin">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>07 · Communities</span><h2>Pair it to a coin.<br><span>Every trade buys it.</span></h2>
+  <section class="sec band" id="coin">
+    <div class="head"><div><span class="kick"><span class="st">✱</span>08 · Communities</span><h2>Pair it to a coin.<br><span>Every trade buys it.</span></h2>
       <p class="lead">Pair your coin to BONK, WIF or any verified token, and every round buys that coin for the pile. A side-coin that keeps buying its big brother.</p></div></div>
     <div class="pcoin">
       <div class="card rv"><canvas id="pcCv"></canvas></div>
@@ -166,22 +172,22 @@
   </section>
 
   <section class="sec" id="catalog">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>08 · The catalog</span><h2>Everything on <span>the shelves.</span></h2>
+    <div class="head"><div><span class="kick"><span class="st">✱</span>09 · The catalog</span><h2>Everything on <span>the shelves.</span></h2>
       <p class="lead" id="catLead">Money, groceries, metals, stocks, crypto and memecoins, each priced live. Plus any verified token on Solana.</p></div><a class="btn ghost sm" href="/catalog">Browse the catalog →</a></div>
     <div class="movers rv" id="movers" aria-label="Moving today"><div class="mvh"><span class="kick"><span class="st">✱</span>Moving today</span><span class="chip" id="mvChip"><i class="d"></i>Live · 24h</span></div><div class="mvcols"><div class="mvcol" id="mvUp"></div><div class="mvcol" id="mvDn"></div></div></div>
+    <div class="years rv" id="years" aria-label="Over the years"><div class="mvh"><span class="kick"><span class="st">✱</span>Over the years</span><span class="chip" id="yChip"><i class="d"></i>BLS · Census</span></div><div class="ygrid" id="yGrid"></div></div>
     <div class="shelves" id="shelves"></div>
-      <div class="gk rv"><div><b>Nine shelves</b><p>Everyday, Energy, Farm, Metals, Life, Money, Stocks, Crypto and Memecoins, each with its own price source.</p></div><div><b>Plus any token</b><p>Paste any Solana token’s mint on the launch page. If Jupiter verifies it, or it has $100K of liquidity, it can be paired.</p></div><div><b>Missing something?</b><p>Real-world things join the shelves when they have a public, free, regularly updated price. That’s the only rule.</p></div></div>
   </section>
 
-  <section class="sec" id="warehouse">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>09 · The warehouse</span><h2>Coins and <span>their piles.</span></h2>
+  <section class="sec band" id="warehouse">
+    <div class="head"><div><span class="kick"><span class="st">✱</span>10 · The warehouse</span><h2>Coins and <span>their piles.</span></h2>
       <p class="lead">Every coin launched on ANY, with what it’s paired to and how much of it its trades have stacked.</p></div><span class="chip" id="whChip"><i class="d off"></i>Connecting…</span></div>
     <div id="whBoard"></div>
       <div class="gk rv"><div><b>One wallet</b><p>Every pile lives in the operator’s pile wallet. Its balances are public on Solscan.</p></div><div><b>Read from receipts</b><p>The warehouse adds up every receipt memo the operator tagged to ANY’s address, then shows each pile in its own unit.</p></div><div><b>Before the first round</b><p>Every box is empty until the first round. Nothing here is simulated.</p></div></div>
   </section>
 
   <section class="sec" id="verify">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>10 · Receipts</span><h2>Don’t trust it. <span>Read it.</span></h2>
+    <div class="head"><div><span class="kick"><span class="st">✱</span>11 · Receipts</span><h2>Don’t trust it. <span>Read it.</span></h2>
       <p class="lead">Every round writes one memo per coin on Solana and tags one public address, so the whole history can be read from the chain.</p></div></div>
     <div class="ver">
       <div class="card rv"><span class="kick">The memo, one per coin per round</span>
@@ -196,8 +202,8 @@
       <div class="gk rv"><div><b>Find every receipt</b><p>Open the tag address on Solscan. Every memo that starts with any:s is a receipt.</p></div><div><b>Read one</b><p>any:s:eggs:COIN:50000000:3534:… means the eggs pile, from that coin, 0.05 SOL in, $35.34, then the coin’s volume, the token and the amount.</p></div><div><b>Spot a fake</b><p>Anyone can send a memo to the tag address. The warehouse only counts receipts signed by the operator wallet.</p></div></div>
   </section>
 
-  <section class="sec" id="faq">
-    <div class="head"><div><span class="kick"><span class="st">✱</span>11 · Questions</span><h2>Straight <span>answers.</span></h2></div></div>
+  <section class="sec band" id="faq">
+    <div class="head"><div><span class="kick"><span class="st">✱</span>12 · Questions</span><h2>Straight <span>answers.</span></h2></div></div>
     <div class="faq">
       <details><summary>Do holders own the pile?</summary><p>No. The pile is not a claim on anything and holding a coin doesn’t give you a share of it. It’s a public record of what a coin’s trading has stacked, held in the pile wallet.</p></details>
       <details><summary>What does “counted” mean?</summary><p>For things that don’t trade on Solana, like eggs or the yen, the fees are set aside in USDC. The site shows that USDC in the thing’s own unit at its live price, so “3,104 dozen eggs” means USDC worth that many dozen eggs today.</p></details>
@@ -225,9 +231,9 @@
     </div>
   </section>
 </main>
-<script src="/assets/things.js?v=51"></script>
-<script src="/assets/any.js?v=51"></script>
-<script src="/assets/intro.js?v=51"></script>
-<script src="/assets/home.js?v=51"></script>
+<script src="/assets/things.js?v=52"></script>
+<script src="/assets/any.js?v=52"></script>
+<script src="/assets/intro.js?v=52"></script>
+<script src="/assets/home.js?v=52"></script>
 </body>
 </html>
