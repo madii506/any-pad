@@ -24,7 +24,17 @@ window.A = (() => {
 
   // the catalog: everything ANY can pair to, priced live; one copy per page, refreshed every minute
   let catP = null, catLast = null; const csubs = [];
-  const catalog = () => catP || (catP = api('catalog').then(c => { c.by = Object.fromEntries(c.things.map(t => [t.id, t])); catLast = c; csubs.forEach(f => f(c)); return c; }));
+  // if the server couldn't reach Jupiter this minute, the browser asks it directly for whatever is missing (never more than 3 seconds)
+  const WSOLM = 'So11111111111111111111111111111111111111112';
+  async function fillJup(c) {
+    const miss = c.things.filter(t => t.price == null && t.mint && !t.thin), ids = [...new Set(miss.map(t => t.mint))]; if (c.sol && c.sol.price == null) ids.push(WSOLM); if (!ids.length) return;
+    const got = {}; await Promise.all(Array.from({ length: Math.ceil(ids.length / 50) }, (_, i) => fetch('https://lite-api.jup.ag/price/v3?ids=' + ids.slice(i * 50, i * 50 + 50).join(',')).then(r => r.ok ? r.json() : {}).then(j => Object.assign(got, j)).catch(() => { })));
+    for (const t of miss) { const g = got[t.mint]; if (!g || g.usdPrice == null) continue; let p = +g.usdPrice;
+      if (t.xs) { if (g.stockData && g.stockData.price != null) p = +g.stockData.price; else if ((g.liquidity || 0) < 5000) { t.thin = true; continue; } }
+      t.price = p * (t.per || 1); if (g.priceChange24h != null) t.change = +g.priceChange24h; }
+    if (c.sol && c.sol.price == null && got[WSOLM]) c.sol = { price: +got[WSOLM].usdPrice, change: got[WSOLM].priceChange24h ?? null };
+  }
+  const catalog = () => catP || (catP = api('catalog').then(c => Promise.race([fillJup(c).catch(() => { }), sleep(3000)]).then(() => c)).then(c => { c.by = Object.fromEntries(c.things.map(t => [t.id, t])); catLast = c; csubs.forEach(f => f(c)); return c; }));
   const onCatalog = f => { csubs.push(f); if (catLast) f(catLast); else catalog().catch(() => f(null)); };
   setInterval(() => { if (document.hidden) return; catP = null; catalog().catch(() => { }); }, 60000);
   let cfgP = null; const config = () => cfgP || (cfgP = api('config').catch(() => ({ pad: null, mint: null })));

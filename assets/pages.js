@@ -19,25 +19,7 @@
     stocks: { icon: 'chart', src: 'Jupiter, live', how: 'held', note: 'Tokenized stocks and funds from xStocks (Backed), each one backed by the real share. Held for real; only verified tokens are used.' },
     crypto: { icon: 'btc', src: 'Jupiter, live', how: 'held', note: 'Bitcoin and ether on Solana, liquid staking tokens and the Solana DeFi majors. Held for real.' },
     memes: { icon: 'coin', src: 'Jupiter, live', how: 'held', note: 'The memecoins that made Solana. Held for real, and a round falls back to USDC when a coin has no good route.' } };
-  if (page === 'catalog') { const S = { q: '', cat: 'all', sort: 'pop', c: null };
-    const shelves = c => { const row = $('#cshelves'); row.innerHTML = Object.entries(SHELF).map(([k, v]) => { const list = c.things.filter(t => t.cat === k), live = list.filter(t => t.price != null).length;
-        return `<button type="button" class="card shelfc" data-c="${k}"><span class="ic" data-k="${v.icon}"></span><b>${esc(CATS[k])}</b><small>${live} thing${live === 1 ? '' : 's'} · ${esc(v.how)}</small></button>`; }).join('');
-      $$('.shelfc .ic', row).forEach(sp => sp.replaceWith(ANYI.canvas(sp.dataset.k, 38, sp.dataset.k === 'note' ? { sym: '$' } : sp.dataset.k === 'coin' ? { color: '#e3c06a' } : {})));
-      row.onclick = e => { const b = e.target.closest('.shelfc'); if (!b) return; const k = S.cat === b.dataset.c ? 'all' : b.dataset.c; S.cat = k; $$('#ccat button').forEach(x => x.classList.toggle('on', x.dataset.c === k)); note(); draw(); }; };
-    const note = () => { const v = SHELF[S.cat], el = $('#cnote'); $$('.shelfc').forEach(b => b.classList.toggle('on', b.dataset.c === S.cat));
-      el.innerHTML = v ? `<b>${esc(CATS[S.cat])}</b><span>${esc(v.note)}</span><small>Prices: ${esc(v.src)} · Piles: ${esc(v.how)}</small>` : ''; el.classList.toggle('on', !!v); };
-    const draw = () => { const c = S.c; if (!c) return; let list = S.q ? A.find(c, S.q, 200) : c.things.slice(); if (S.cat !== 'all') list = list.filter(t => t.cat === S.cat);
-      if (!S.q) list.sort(S.sort === 'name' ? (a, b) => a.name.localeCompare(b.name) : S.sort === 'price' ? (a, b) => (b.price || 0) - (a.price || 0) : (a, b) => pop(a) - pop(b) || a.name.localeCompare(b.name));
-      const g = $('#cgrid'); g.innerHTML = ''; if (!list.length) { g.innerHTML = `<div class="empty" style="grid-column:1/-1"><b>Nothing called “${esc(S.q)}”.</b>Try another word, or paste a token’s mint on the launch page.</div>`; return; }
-      for (const t of list.slice(0, 240)) { const a = document.createElement('a'); a.className = 'card ccard'; a.href = '/thing?id=' + t.id; a.append(ANYI.el(t, 48));
-        a.insertAdjacentHTML('beforeend', `<div><b>${esc(t.name)}</b><small>${esc(CATS[t.cat])} · ${esc(label(t))}</small></div><div class="px"><span>${px(t.price)} <span style="color:var(--dim)">/ ${esc(per(t))}</span></span><span class="unit ${t.held ? 'held' : 'counted'}">${t.held ? 'held' : 'counted'}</span></div>`); g.append(a); } };
-    if (!RM && matchMedia('(hover: hover)').matches) { const g = $('#cgrid'); g.addEventListener('pointermove', e => { const a = e.target.closest('.ccard'); if (!a) return; const r = a.getBoundingClientRect(), dx = (e.clientX - r.left) / r.width - .5, dy = (e.clientY - r.top) / r.height - .5; a.style.transform = `perspective(700px) rotateX(${(-dy * 8).toFixed(2)}deg) rotateY(${(dx * 10).toFixed(2)}deg) translateY(-3px)`; });
-      g.addEventListener('pointerout', e => { const a = e.target.closest('.ccard'); if (a && !a.contains(e.relatedTarget)) a.style.transform = ''; }); }
-    seg($('#ccat'), c => { S.cat = c; note(); draw(); });
-    $('#csort').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.sort = b.dataset.s; $$('#csort button').forEach(x => x.classList.toggle('on', x === b)); draw(); };
-    $('#cq').oninput = e => { S.q = e.target.value; draw(); };
-    onCatalog(c => { const ch = $('#cChip'); if (!c) { ch.innerHTML = '<i class="d off"></i>Prices offline'; $('#cgrid').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>The catalog is offline.</b>Couldn’t load prices just now. <a href="" style="text-decoration:underline">Try again ↻</a></div>'; return; }
-      S.c = c; ch.innerHTML = `<i class="d"></i>${c.things.filter(t => t.price != null).length} things · live`; if (!$('#cshelves').children.length) shelves(c); note(); draw(); }); }
+  A.SHELF = SHELF; A.POP = POP;   // the catalog page (catalog.js) reads these
 
   // ---------------------------------------------------------------- one thing
   if (page === 'thing') { const id = Q.get('id') || 'eggs';
