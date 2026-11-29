@@ -808,3 +808,15 @@ textarea.inp { height: 90px; padding: 14px 16px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { .pin { transition: none; } }
 /* the closing question, letter by letter */
 .close h2.lets { cursor: pointer; } .close h2.lets .w { overflow: visible; } .close h2 .ch { display: inline-block; font-weight: inherit; will-change: transform; }
+
+/* polish 5: the box charges, orbits you can fling, a tearable receipt, machines on the lanes, a flip board on the scale */
+#heroCv { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#pcCv { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.paper { touch-action: pan-y; cursor: grab; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.paper.drag { cursor: grabbing; transition: max-height .25s linear, opacity .4s; }
+.paper.torn { pointer-events: none; z-index: 6; transition: none; will-change: transform; }
+.paper.torn::after { display: none; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.scout b .fw { display: inline-block; white-space: nowrap; }
+.scout b .fc { display: inline-block; min-width: .2em; }
+#scCv { -webkit-tap-highlight-color: transparent; }

@@ -26,6 +26,8 @@
     const KEYS = ['gold', 'egg', 'coffee', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange'];
     const PAIRS = ['eggs', 'gold', 'tsla', 'jpy', 'bonk', 'coffee', 'wti', 'btc', 'nvda', 'house', 'eur', 'bananas', 'aapl', 'wif'];
     let grab = null, hist = [], gx = 0, gy = 0, eaten = 0, kick = 0, flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false, burstN = 0, labels = [], pi = 0, pairAt = -9, cur = null, candles = [], tCandle = 0, drips = [], lvl = .5, flash = 0;
+    // hold the box down: it rattles, sucks everything back in and charges; let go and it all blows out at once
+    let hold = null, charge = 0, sucked = 0, shake = 0, boost = 1, waves = [], streaks = [];
     cv.style.cursor = 'pointer';
     const pairs = () => { const c = catalog.last; return c ? PAIRS.map(id => c.by[id]).filter(t => t && t.price != null) : []; };
     // grab anything in the air (or on the floor) and throw it; throw it back into the box and the box spits out three more
@@ -33,15 +35,22 @@
     const hit = (px, py) => { let best = null, bd = Infinity; for (const arr of [flying, pile]) for (const f of arr) { const d = Math.hypot(f.x - px, f.y - py); if (d < f.s * .6 && d < bd) { bd = d; best = [arr, f]; } } return best; };
     cv.addEventListener('pointerdown', e => { const [px, py] = pt(e);
       if (e.pointerType !== 'touch') { const hh = hit(px, py); if (hh) { const [arr, f] = hh; arr.splice(arr.indexOf(f), 1); delete f.born; grab = f; gx = px; gy = py; hist = [[px, py, performance.now()]]; try { cv.setPointerCapture(e.pointerId); } catch (er) { } cv.style.cursor = 'grabbing'; return; } }
-      burstN = 6; const c = catalog.last; if (!c || !c.sol.price || !cur) return; if (!window.ANYVIDEO) labels.push({ text: `1 SOL = ${A.qty(c.sol.price / cur.price)} ${A.label(cur)}`, age: 0 }); });
+      hold = { t0: performance.now() }; if (e.pointerType !== 'touch') try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
+    const say = () => { const c = catalog.last; if (!c || !c.sol.price || !cur || window.ANYVIDEO) return; labels.push({ text: `1 SOL = ${A.qty(c.sol.price / cur.price)} ${A.label(cur)}`, age: 0 }); };
+    // a tap throws out a handful; a hold that charged throws out everything it swallowed and more. A phone scroll that began on the box does nothing.
+    const release = cancel => { if (!hold) return; hold = null;
+      if (charge > .06) { burstN += Math.min(46, 8 + Math.round(charge * 26) + sucked); boost = 1 + charge * .3; kick = 1.6 + charge; flash = 1; shake = .3 + charge * .7; waves.push({ age: 0, k: charge }); say(); }
+      else if (!cancel) { burstN = 6; say(); }
+      charge = 0; sucked = 0; };
     cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; const [px, py] = pt(e);
       if (grab) { gx = px; gy = py; hist.push([px, py, performance.now()]); if (hist.length > 6) hist.shift(); } else if (e.pointerType !== 'touch') cv.style.cursor = hit(px, py) ? 'grab' : 'pointer'; });
     const drop = () => { if (!grab) return; const a = hist[0], b = hist[hist.length - 1], dts = Math.max(16, b[2] - a[2]) / 1000;
       grab.vx = Math.max(-2600, Math.min(2600, (b[0] - a[0]) / dts)); grab.vy = Math.max(-2600, Math.min(2600, (b[1] - a[1]) / dts)); grab.vr = grab.vx / 90; grab.thrown = true; flying.push(grab); grab = null; cv.style.cursor = 'grab'; };
-    cv.addEventListener('pointerup', drop); cv.addEventListener('pointercancel', drop);
+    cv.addEventListener('pointerup', () => { drop(); release(false); }); cv.addEventListener('pointercancel', () => { drop(); release(true); });
     cv.addEventListener('pointerleave', () => { mx = my = 0; });
+    addEventListener('blur', () => release(true)); document.addEventListener('visibilitychange', () => { if (document.hidden) release(true); });
     after(() => { started = true; });
-    const spawn = (mouth, S, wide) => { kick = Math.min(1.6, kick + (wide ? .55 : .5)); const own = cur && Math.random() < .72, side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (wide ? .12 + Math.random() * .7 : .25 + Math.random() * .55), sp = S * (wide ? 40 + Math.random() * 22 : 34 + Math.random() * 16);
+    const spawn = (mouth, S, wide, b = 1) => { kick = Math.min(1.6, kick + (wide ? .55 : .5)); const own = cur && Math.random() < .72, side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (wide ? .12 + Math.random() * (b > 1 ? 1.05 : .7) : .25 + Math.random() * .55), sp = S * (wide ? 40 + Math.random() * 22 : 34 + Math.random() * 16) * (b > 1 ? .86 + Math.random() * (b - .72) : 1);
       flying.push({ th: own ? cur : null, k: own ? null : KEYS[(Math.random() * KEYS.length) | 0], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.25, r: 0, vr: (Math.random() - .5) * 5, s: S * (7 + Math.random() * 3) }); };
     const drawIt = (x, f) => f.th ? ANYI.drawT(x, f.th, f.x, f.y, f.s, { rot: f.r }) : ANYI.draw(x, f.k, f.x, f.y, f.s, { rot: f.r });
     const rr = (x, X, Y, W, H, R) => { x.beginPath(); x.roundRect(X, Y, W, H, R); };
@@ -49,7 +58,9 @@
       const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000;
       // the pair: a new thing every 3.4 seconds
       const P0 = pairs(); if (P0.length && (!cur || t - pairAt > 3.4)) { cur = P0[pi++ % P0.length]; pairAt = t; }
-      const S = Math.min(w * .92, h * .95) / 88, k = .866, ox = w * .5 + mx * -14, oy = h * .57 + my * -10; kick *= Math.exp(-dt * 6); const kk = Math.sin(Math.min(1, kick) * Math.PI / 2) * 2.4;
+      if (hold) charge = clamp((performance.now() - hold.t0 - 260) / 1500); shake = Math.max(0, shake - dt * 1.5);
+      const S = Math.min(w * .92, h * .95) / 88, jit = S * (charge * .6 + shake * 1.7), k = .866, ox = w * .5 + mx * -14 + (jit ? (Math.random() - .5) * jit : 0), oy = h * .57 + my * -10 + (jit ? (Math.random() - .5) * jit * .6 : 0);
+      kick *= Math.exp(-dt * 6); if (charge) kick = Math.max(kick, .35 + charge * .8 + Math.sin(t * 38) * .25 * charge); const kk = Math.sin(Math.min(1, kick) * Math.PI / 2) * 2.4;
       const B = 26, Hb = 21, P = (a, b, c) => [ox + (a - b) * k * S, oy + (a + b) * .5 * S - c * S];
       const floorY = P(B, B, 0)[1], boxTop = oy - (Hb + 10) * S, mouth = P(B / 2, B / 2, Hb);
       x.strokeStyle = INK; x.lineWidth = 1.6; x.lineJoin = 'round'; x.lineCap = 'round';
@@ -63,6 +74,13 @@
         x.save(); x.globalAlpha = .14; x.beginPath(); x.moveTo(cL, cB + 4); x.lineTo(cR, cB + 4); x.stroke(); x.restore();
         candles.forEach((c, i) => { const cx = cR - (candles.length - 1 - i) * cw - cw / 2 + cw - slide, g = ease((t - c.born) / .25); if (cx < cL) return; const ya = Y(c.o), yb = Y(c.o + (c.c - c.o) * g), col = c.c >= c.o ? '#5fd38d' : '#ef6f6f';
           x.save(); x.globalAlpha = Math.min(1, (cx - cL) / 30); x.strokeStyle = 'rgba(242,241,236,.45)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, Y(c.hi)); x.lineTo(cx, Y(c.lo)); x.stroke(); x.fillStyle = col; x.fillRect(cx - 3.5, Math.min(ya, yb), 7, Math.max(2, Math.abs(yb - ya))); x.restore(); }); }
+      // ---- the charge: a ring of segments on the floor fills from the front round to the back; a let-go sends a ring out across the floor
+      const fc = [ox, oy + B * .5 * S];
+      if (charge > 0) { const N = 20; x.save(); x.lineWidth = Math.max(2, S * .45); x.lineCap = 'round';
+        for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = a0 + Math.PI * 2 / N, ac = (a0 + a1) / 2, dd = Math.abs(Math.atan2(Math.sin(ac - Math.PI / 2), Math.cos(ac - Math.PI / 2)));
+          x.strokeStyle = dd <= charge * Math.PI + .01 ? GOLD : 'rgba(242,241,236,.13)'; x.beginPath(); x.ellipse(fc[0], fc[1], S * 31, S * 15.5, 0, a0 + .05, a1 - .05); x.stroke(); } x.restore(); }
+      waves = waves.filter(v => (v.age += dt) < .75);
+      for (const v of waves) { const u = v.age / .75, r = S * (31 + ease(u) * (90 + v.k * 70)); x.save(); x.globalAlpha = (1 - u) * .85; x.strokeStyle = u < .3 ? GOLD : INK; x.lineWidth = Math.max(1.5, S * .5 * (1 - u)); x.beginPath(); x.ellipse(fc[0], fc[1], r, r * .5, 0, 0, 7); x.stroke(); x.restore(); }
       // ---- the box: sage flaps, a dark mouth
       const back = [[P(0, 0, Hb), P(0, B, Hb), P(-4 - kk, B, Hb + 10 + kk), P(-4 - kk, 0, Hb + 10 + kk)], [P(0, 0, Hb), P(B, 0, Hb), P(B, -4 - kk, Hb + 10 + kk), P(0, -4 - kk, Hb + 10 + kk)]];
       x.save(); x.strokeStyle = BG; x.lineWidth = 2;
@@ -74,10 +92,18 @@
         const sx = cR - cw / 2, sy = cB - (cB - cT) * (c ? Math.max(c.o, c.c) : .5) - 6, px = sx + (mouth[0] - sx) * u, py = sy + (mouth[1] + S * 2 - sy) * u * u - Math.sin(u * Math.PI) * S * 6;
         x.save(); x.fillStyle = GOLD; x.beginPath(); x.arc(px, py, Math.max(2.5, S * .75), 0, 7); x.fill(); x.restore(); return true; });
       // ---- what it's paired to bursts out of the mouth, flies an arc, lands, and fades away: nothing piles up
-      if (started && t - tSpawn > .42) { tSpawn = t; spawn(mouth, S, false); }
-      while (burstN > 0) { burstN--; spawn(mouth, S, true); }
+      if (started && !hold && t - tSpawn > .42) { tSpawn = t; spawn(mouth, S, false); }
+      while (burstN > 0) { burstN--; spawn(mouth, S, true, boost); } boost = 1;
+      // while it charges, whatever is lying on the floor gets pulled back up too
+      if (charge > .12 && pile.length) { for (const p of pile) { delete p.born; p.vx = (mouth[0] - p.x) * .4; p.vy = -S * 14; flying.push(p); } pile = []; }
       const top = [P(0, 0, Hb), P(B, 0, Hb), P(B, B, Hb), P(0, B, Hb)], inMouth = (px, py) => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const [xi, yi] = top[i], [xj, yj] = top[j]; if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) c = !c; } return c; };
-      for (const f of flying) { f.vy += S * 62 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt;
+      for (const f of flying) {
+        // charging: everything in the air spirals into the mouth and is swallowed
+        if (charge > 0) { const dx = mouth[0] - f.x, dy = mouth[1] - S * 3 - f.y, d = Math.hypot(dx, dy) || 1, a0 = S * (90 + 640 * charge);
+          if (d < S * 6) { f.dead = true; sucked++; kick = Math.max(kick, 1.15); continue; }
+          f.vx += (dx / d - dy / d * .32) * a0 * dt; f.vy += (dy / d + dx / d * .32) * a0 * dt; const dmp = Math.exp(-dt * 2.4); f.vx *= dmp; f.vy *= dmp;
+          f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt * 3; if (d < S * 18) f.s *= Math.exp(-dt * 2.6); continue; }
+        f.vy += S * 62 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt;
         if (f.thrown && f.vy > 0 && inMouth(f.x, f.y + f.s * .2)) { f.dead = true; eaten++; flash = 1; kick = 1.6; burstN += 3; if (!window.ANYVIDEO) labels.push({ text: eaten === 1 ? 'Back in the box ✱' : `${eaten} back in the box`, age: 0 }); continue; }
         const land = floorY - f.s * .38; if (f.vy > 0 && f.y >= land) { if (f.thrown && f.vy > S * 60) { f.y = land; f.vy *= -.42; f.vx *= .7; f.vr *= -.6; continue; } f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
       // the box opens wide when something is carried toward it
@@ -94,6 +120,11 @@
       fl.forEach((q, j) => { x.fillStyle = j ? '#8fa595' : '#dcdad1'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
       const s0 = P(B * .5, B, Hb * .45); x.translate(...s0); x.transform(k, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * 4, 2.6, BG); x.restore();
       for (const f of flying) drawIt(x, f);
+      // the suction: short lines rushing into the mouth while it charges
+      if (charge > 0 && Math.random() < .35 + charge * .6) streaks.push({ a: Math.random() * Math.PI * 2, r: S * (24 + Math.random() * 22), v: S * (50 + Math.random() * 50) });
+      streaks = streaks.filter(s => (s.r -= s.v * dt * (1.4 + charge * 2)) > S * 4);
+      if (streaks.length) { x.save(); x.strokeStyle = 'rgba(242,241,236,.4)'; x.lineWidth = 1.4; x.lineCap = 'round'; const cx0 = mouth[0], cy0 = mouth[1] - S * 3;
+        for (const s of streaks) { const c = Math.cos(s.a), sn = Math.sin(s.a), L = S * (3 + charge * 5); x.beginPath(); x.moveTo(cx0 + c * s.r, cy0 + sn * s.r * .7); x.lineTo(cx0 + c * (s.r + L), cy0 + sn * (s.r + L) * .7); x.stroke(); } x.restore(); }
       if (grab) { const ex = gx - grab.x; grab.x += ex * Math.min(1, dt * 20); grab.y += (gy - grab.y) * Math.min(1, dt * 20); grab.r += (Math.max(-.6, Math.min(.6, ex * .02)) - grab.r) * Math.min(1, dt * 10); drawIt(x, { ...grab, s: grab.s * 1.18 }); }
       // ---- the pair tag: your coin ⟷ the thing it's paired to, flipping to the next one
       if (cur) { const tw = Math.min(w * .5, 260), th = 56, tx = 10 + mx * -8, ty = 12 + my * -6, compact = tw < 220, f = ease((t - pairAt) / .5), out = clamp((t - pairAt - 3.0) / .35);
@@ -262,22 +293,58 @@
 
   // ---------------------------------------------------------------- the two lanes
   // the things on each lane are the real ones from the shelf (logos and flags); before the catalog is in, only the drawn groceries
+  // each lane is a little machine now: SOL rides a belt into the press (Jupiter, out comes the real token) or the vault (USDC set aside,
+  // out comes the thing, counted), then drops into the box. Tap a lane to feed it more SOL.
   const lane = (id, held) => { const cv = $(id); if (!cv) return; const ids = held ? ['usd', 'gold', 'tsla', 'btc', 'bonk'] : ['eggs', 'coffee', 'gas', 'jpy', 'bacon'], dk = held ? [null, 'gold', null, null, null] : ['egg', 'coffee', 'gas', null, 'bacon'];
-    loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, y = h * .5, c = catalog.last;
-      x.strokeStyle = 'rgba(242,241,236,.25)'; x.setLineDash([4, 6]); x.beginPath(); x.moveTo(w * .1, y); x.lineTo(w * .9, y); x.stroke(); x.setLineDash([]);
-      // SOL in: its own logo once it has loaded, the word until then
-      x.fillStyle = '#1b221e'; x.beginPath(); x.arc(w * .1, y, 22, 0, 7); x.fill(); x.font = '600 11px JB'; x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SOL', w * .1, y); ANYI.drawT(x, SOLT, w * .1, y, 52); x.textAlign = 'center'; x.textBaseline = 'middle';
-      // the middle station
-      const mx = w * .5; x.fillStyle = '#0a0d0c'; x.strokeStyle = held ? 'rgba(95,211,141,.5)' : 'rgba(227,192,106,.5)'; x.lineWidth = 1.4; x.beginPath(); x.roundRect(mx - 52, y - 18, 104, 36, 18); x.fill(); x.stroke();
-      x.fillStyle = held ? '#5fd38d' : GOLD; x.font = '600 10.5px JB'; x.fillText(held ? 'JUPITER SWAP' : 'USDC, SET ASIDE', mx, y + 1);
-      // the box at the end
-      const bx = w * .88; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx - 26, y - 20); x.lineTo(bx - 26, y + 22); x.lineTo(bx + 26, y + 22); x.lineTo(bx + 26, y - 20); x.stroke(); ANYI.star(x, bx, y + 2, 7, 1.8, INK);
-      // things travelling down the lane: SOL dots before the station, the thing after it
-      for (let i = 0; i < 4; i++) { const p = (t * .22 + i / 4) % 1, xx = w * .12 + (bx - w * .12) * p;
-        if (xx < mx - 54) { x.fillStyle = SAGE; x.beginPath(); x.arc(xx, y, 4, 0, 7); x.fill(); }
-        else if (xx > mx + 54) { const j = (Math.floor(t * .22 + i / 4) * 4 + i) % ids.length, th = c && c.by[ids[j]], yy = y - 4 - Math.sin(p * Math.PI) * 10; if (th) ANYI.drawT(x, th, xx, yy, 26); else if (dk[j]) ANYI.draw(x, dk[j], xx, yy, 24); } }
-      if (!held) { x.font = '600 12px JB'; x.fillStyle = GOLD; x.fillText('= 3,104 dozen eggs', bx - 60, y + 48); x.font = '500 9.5px JB'; x.fillStyle = 'rgba(242,241,236,.45)'; x.fillText('EXAMPLE', bx - 60, y + 64); }
-      else { x.font = '600 12px JB'; x.fillStyle = '#5fd38d'; x.fillText('the real token', bx - 50, y + 48); }
+    let items = [], tNext = 0, oi = 0, press = -9, dial = 0, dialTo = 0, boxK = 0, lastOut = null, W = 0;
+    const add = (X, fall) => { if (items.length < 14) items.push({ x: X, y: fall ? -24 : null, vy: 0, out: false, th: null, k: null, r: 0 }); };
+    cv.style.cursor = 'pointer'; cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(); add(Math.max(12, Math.min(W * .3, e.clientX - r.left)), true); });
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); W = w; const t = T / 1000, c = catalog.last; dt = Math.min(dt, .05);
+      const by = Math.round(h * .66), x0 = w * .03, bx = w * .9, x1 = bx - 14, mx = w * .47, v = Math.max(42, w * .1), sz = Math.min(26, w * .075), top = by - sz / 2 - 1, mY = by + 14;
+      if (t > tNext) { tNext = t + 1.05; add(x0 + 8, false); }
+      // the belt: rollers at each end, dashes riding along the top
+      x.strokeStyle = 'rgba(242,241,236,.28)'; x.lineWidth = 1.3; x.beginPath(); x.roundRect(x0, by, x1 - x0, 10, 5); x.stroke();
+      x.save(); x.beginPath(); x.rect(x0 + 5, by - 1, x1 - x0 - 10, 3); x.clip(); x.strokeStyle = 'rgba(242,241,236,.4)'; x.setLineDash([5, 7]); x.lineDashOffset = -t * v; x.beginPath(); x.moveTo(x0, by + .5); x.lineTo(x1, by + .5); x.stroke(); x.restore();
+      for (const rx of [x0 + 5, x1 - 5]) { x.save(); x.translate(rx, by + 5); x.rotate(t * v / 5); x.strokeStyle = 'rgba(242,241,236,.45)'; x.beginPath(); x.arc(0, 0, 3.6, 0, 7); x.moveTo(-3.6, 0); x.lineTo(3.6, 0); x.stroke(); x.restore(); }
+      // the box at the end: a back flap, the front with its star, a flap that kicks when something lands
+      boxK = Math.max(0, boxK - dt * 3.2); const kw = Math.sin(boxK * Math.PI) * .5;
+      x.save(); x.fillStyle = '#8fa595'; x.strokeStyle = BG; x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx - 24, mY); x.lineTo(bx - 20, mY - 12 - kw * 8); x.lineTo(bx + 20, mY - 12 - kw * 8); x.lineTo(bx + 24, mY); x.closePath(); x.fill(); x.stroke(); x.restore();
+      // the things: SOL before the machine, the thing after it
+      for (const it of items) {
+        if (it.y == null) it.y = top;
+        if (it.x > x1 || it.y < top) { it.vy += 900 * dt; it.y += it.vy * dt; if (it.x <= x1 && it.y >= top) { it.y = top; it.vy = 0; } }
+        it.x += (it.y <= top + .5 || it.x > x1 ? v : v * .3) * dt;
+        if (!it.out && it.x >= mx) { it.out = true; const j = oi++ % ids.length; it.th = c && c.by[ids[j]]; it.k = dk[j]; lastOut = it.th || lastOut; if (held) press = t; else dialTo += Math.PI / 4; }
+        if (it.x > x1 && it.y > mY + 4) { it.dead = true; boxK = 1; } }
+      items = items.filter(it => !it.dead);
+      // coins on the belt queue up instead of riding through each other
+      items.sort((p, q) => q.x - p.x); for (let j = 1; j < items.length; j++) { const a = items[j - 1], b2 = items[j]; if (a.x <= x1 && a.y >= top - .5 && b2.y >= top - .5 && b2.x > a.x - sz * .95) b2.x = a.x - sz * .95; }
+      for (const it of items) { const yy = it.y;
+        if (!it.out) { x.fillStyle = '#1b221e'; x.beginPath(); x.arc(it.x, yy, sz * .42, 0, 7); x.fill(); x.font = `600 ${Math.max(7, sz * .3)}px JB`; x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SOL', it.x, yy + .5); ANYI.drawT(x, SOLT, it.x, yy, sz); }
+        else if (it.th) ANYI.drawT(x, it.th, it.x, yy, sz); else if (it.k) ANYI.draw(x, it.k, it.x, yy, sz * .95); }
+      x.save(); x.fillStyle = INK; x.strokeStyle = BG; x.lineWidth = 1.5; x.beginPath(); x.rect(bx - 24, mY, 48, Math.min(32, h - mY - 4)); x.fill(); x.stroke(); ANYI.star(x, bx, mY + Math.min(32, h - mY - 4) / 2, 7, 1.8, BG);
+      x.fillStyle = '#a9bfae'; x.beginPath(); x.moveTo(bx + 24, mY); x.lineTo(bx + 38 + kw * 4, mY - 16 - kw * 10); x.lineTo(bx + 30 + kw * 4, mY - 20 - kw * 10); x.lineTo(bx + 20, mY); x.closePath(); x.fill(); x.stroke(); x.restore();
+      // the machine
+      const gw = Math.min(64, w * .19), col = held ? '#5fd38d' : GOLD; x.textAlign = 'center'; x.textBaseline = 'middle';
+      if (held) { // the press: a gantry over the belt; the head stamps each coin into the real token
+        const u = t - press, dn = u < .07 ? u / .07 : u < .14 ? 1 : Math.max(0, 1 - (u - .14) / .28), hy = by - 58 + dn * (58 - sz - 6);
+        x.fillStyle = '#0a0d0c'; x.strokeStyle = 'rgba(95,211,141,.5)'; x.lineWidth = 1.4; x.beginPath(); x.roundRect(mx - gw, by - 86, gw * 2, 24, 7); x.fill(); x.stroke();
+        x.strokeStyle = 'rgba(242,241,236,.3)'; x.beginPath(); x.moveTo(mx - gw + 6, by - 62); x.lineTo(mx - gw + 6, by); x.moveTo(mx + gw - 6, by - 62); x.lineTo(mx + gw - 6, by); x.stroke();
+        x.strokeStyle = 'rgba(242,241,236,.55)'; x.lineWidth = 3; x.beginPath(); x.moveTo(mx, by - 62); x.lineTo(mx, hy); x.stroke();
+        x.fillStyle = '#5fd38d'; x.beginPath(); x.roundRect(mx - sz * .7, hy, sz * 1.4, 7, 2); x.fill();
+        if (u < .3) { x.strokeStyle = 'rgba(242,241,236,.7)'; x.lineWidth = 1.2; for (const sgn of [-1, 1]) for (let q = 0; q < 3; q++) { const a = sgn * (.4 + q * .45), r0 = sz * .75 + u * 60; x.beginPath(); x.moveTo(mx + Math.sin(a) * r0, top + Math.cos(a) * r0 * .3 - 4); x.lineTo(mx + Math.sin(a) * (r0 + 6), top + Math.cos(a) * (r0 + 6) * .3 - 4); x.stroke(); } }
+        x.fillStyle = col; x.font = `600 ${w < 360 ? 9 : 10.5}px JB`; x.fillText('JUPITER SWAP', mx, by - 74); }
+      else { // the vault: a strongbox over the belt, its dial turns as each coin goes in
+        dial += (dialTo - dial) * Math.min(1, dt * 7); const vt = by - 88, vb = by + 6;
+        x.fillStyle = '#0a0d0c'; x.strokeStyle = 'rgba(227,192,106,.5)'; x.lineWidth = 1.4; x.beginPath(); x.roundRect(mx - gw, vt, gw * 2, vb - vt, 9); x.fill(); x.stroke();
+        x.fillStyle = col; x.font = `600 ${w < 360 ? 9 : 10.5}px JB`; x.fillText('USDC, SET ASIDE', mx, vt + 14);
+        const dr = Math.min(19, (vb - vt) * .26), dy0 = vt + 14 + (vb - vt - 14) / 2 + 2; x.strokeStyle = 'rgba(227,192,106,.8)'; x.lineWidth = 1.5; x.beginPath(); x.arc(mx, dy0, dr, 0, 7); x.stroke();
+        for (let q = 0; q < 8; q++) { const a = dial + q * Math.PI / 4; x.beginPath(); x.moveTo(mx + Math.cos(a) * dr * .62, dy0 + Math.sin(a) * dr * .62); x.lineTo(mx + Math.cos(a) * dr * (q ? .82 : .95), dy0 + Math.sin(a) * dr * (q ? .82 : .95)); x.stroke(); }
+        x.fillStyle = GOLD; x.beginPath(); x.arc(mx, dy0, 2.6, 0, 7); x.fill(); }
+      // what comes out, said plainly: the real token, or the live count of one SOL in the thing's own unit
+      x.textAlign = 'right'; x.textBaseline = 'alphabetic'; x.font = '600 12px JB';
+      if (held) { x.fillStyle = '#5fd38d'; x.fillText('the real token', w - 4, 16); }
+      else if (c && c.sol.price && lastOut && lastOut.price) { x.fillStyle = GOLD; x.fillText(`1 SOL = ${qty(c.sol.price / lastOut.price)} ${label(lastOut)}`, w - 4, 16); x.font = '500 9.5px JB'; x.fillStyle = 'rgba(242,241,236,.45)'; x.fillText('COUNTED · LIVE', w - 4, 31); }
       x.textAlign = 'left'; x.textBaseline = 'alphabetic'; }); };
   lane('#laneA', true); lane('#laneB', false);
   onCatalog(c => { if (!c) return; const fill = (el, ids) => { if (el.dataset.on) return; el.dataset.on = 1; ids.map(id => c.by[id]).filter(Boolean).forEach(t => { const s = document.createElement('span'); s.append(ANYI.el(t, 22)); s.append(t.held ? t.held.symbol : t.name); el.append(s); }); };
@@ -285,28 +352,58 @@
 
   // ---------------------------------------------------------------- pair it to a coin: a small coin feeding a big one, and a real lookup
   let target = null;
-  (() => { const cv = $('#pcCv'); if (!cv) return; const CYC = ['bonk', 'wif', 'popcat', 'jup']; let sparks = [], pulse = 0, ci = 0, tc = 0; const imgs = {};
+  // the three side-coins are real orbits now: drag one and fling it, tap anywhere to kick the nearest. Close passes buy; a hit thumps.
+  (() => { const cv = $('#pcCv'); if (!cv) return; const CYC = ['bonk', 'wif', 'popcat', 'jup']; let sparks = [], pulse = 0, ci = 0, tc = 0, grabbed = null, held = false, hist = [], lastT = 0, geo = null; const imgs = {};
+    const TILT = .3, REL = [1, .8, 1.12], coins = [0, 1, 2].map(i => ({ i, u: 0, v: 0, vu: 0, vv: 0, tr: [], cd: 0, set: false, a0: i * 2.094 }));
     const logo = t => { if (!t || !t.logo) return null; let i = imgs[t.logo]; if (!i) { i = imgs[t.logo] = new Image(); i.referrerPolicy = 'no-referrer'; i.src = t.logo; } return i.complete && i.naturalWidth ? i : null; };
-    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, c = catalog.last;
+    const pt = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+    const scr = c => geo ? [geo.bx + c.u, geo.by + c.v * TILT] : [0, 0];
+    const near = (X, Y, reach) => { let best = null, bd = Infinity; for (const c of coins) { const [sx, sy] = scr(c), d = Math.hypot(sx - X, sy - Y); if (d < bd) { bd = d; best = c; } } return bd < reach ? best : (reach === Infinity ? best : null); };
+    cv.addEventListener('pointerdown', e => { if (!geo) return; held = false; const [X, Y] = pt(e), c = near(X, Y, geo.R * .42 + 14);
+      if (c) { grabbed = c; held = true; hist = [[c.u, c.v, performance.now()]]; try { cv.setPointerCapture(e.pointerId); } catch (er) { } cv.style.cursor = 'grabbing'; } });
+    cv.addEventListener('click', e => { if (held) { held = false; return; } if (!geo) return; const [X, Y] = pt(e), k = near(X, Y, Infinity); if (!k) return; const r = Math.hypot(k.u, k.v) || 1, s = Math.sign(k.u * k.vv - k.v * k.vu) || 1; k.vu += (-k.v / r * s * 1.05 + k.u / r * .3) * geo.vc; k.vv += (k.u / r * s * 1.05 + k.v / r * .3) * geo.vc; k.fl = lastT; });
+    cv.addEventListener('pointermove', e => { if (!geo) return; const [X, Y] = pt(e);
+      if (grabbed) { grabbed.u = Math.max(-geo.bx + 12, Math.min(geo.bx - 12, X - geo.bx)); grabbed.v = Math.max(-geo.r0 * 1.8, Math.min(geo.r0 * 1.8, (Y - geo.by) / TILT)); hist.push([grabbed.u, grabbed.v, performance.now()]); if (hist.length > 6) hist.shift(); }
+      else if (e.pointerType !== 'touch') cv.style.cursor = near(X, Y, geo.R * .42 + 14) ? 'grab' : 'pointer'; });
+    const let_go = () => { if (!grabbed) return; const a = hist[0], b = hist[hist.length - 1], dts = Math.max(16, b[2] - a[2]) / 1000; let vu = (b[0] - a[0]) / dts, vv = (b[1] - a[1]) / dts; const m = Math.hypot(vu, vv), cap = geo.vc * 2.4; if (m > cap) { vu *= cap / m; vv *= cap / m; }
+      grabbed.vu = vu; grabbed.vv = vv; grabbed.fl = lastT; grabbed = null; cv.style.cursor = 'grab'; };
+    cv.addEventListener('pointerup', let_go); cv.addEventListener('pointercancel', let_go);
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, c = catalog.last; lastT = t; dt = Math.min(dt, .033);
       // until you look one up, the big coin cycles through real ones from the shelf
       if (!target && c && t - tc > 3.2) { tc = t; ci = (ci + 1) % CYC.length; }
-      const show = target || (c && c.by[CYC[ci]]) || null, bx = w * .5, by = h * .44, R = Math.min(w * .2, h * .22), ox = Math.min(w * .42, R * 2.7), oy = ox * .3;
-      x.save(); x.strokeStyle = 'rgba(242,241,236,.14)'; x.setLineDash([4, 6]); x.beginPath(); x.ellipse(bx, by, ox, oy, 0, 0, 7); x.stroke(); x.restore();
-      // three side-coins orbit it; the ones behind are drawn first
-      const side = [0, 1, 2].map(i => { const a = t * .45 + i * 2.094; return { i, a, x: bx + Math.cos(a) * ox, y: by + Math.sin(a) * oy, k: .72 + .28 * (Math.sin(a) + 1) / 2, front: Math.sin(a) > 0 }; });
-      const drawSide = s => { ANYI.draw(x, 'coin', s.x, s.y, R * .62 * s.k, { color: '#e3c06a' }); if (s.i === 0) { x.font = '500 10px JB'; x.fillStyle = SAGE; x.textAlign = 'center'; x.fillText('YOUR COIN', s.x, s.y + R * .5 * s.k + 4); } };
-      side.filter(s => !s.front).forEach(drawSide);
+      const show = target || (c && c.by[CYC[ci]]) || null, bx = w * .5, by = h * .44, R = Math.min(w * .17, h * .22), r0 = Math.min(w * .4, R * 2.6, bx - R * .62 - 8), GM = .2025 * r0 * r0 * r0, vc = Math.sqrt(GM / r0);
+      geo = { bx, by, R, r0, vc };
+      for (const k of coins) if (!k.set) { const rr = Math.min(r0 * REL[k.i], bx - R * .62 - 8), s = Math.sqrt(GM / rr); k.u = Math.cos(k.a0) * rr; k.v = Math.sin(k.a0) * rr; k.vu = -Math.sin(k.a0) * s; k.vv = Math.cos(k.a0) * s; k.set = true; }
+      // gravity, a soft floor round the big coin, and a slow pull back to a tidy orbit once a fling has played out
+      for (const k of coins) { if (k === grabbed) { k.tr.push(scr(k)); if (k.tr.length > 28) k.tr.shift(); continue; }
+        const d = Math.hypot(k.u, k.v) || 1, g = GM / (d * d + R * R * .25); k.vu -= k.u / d * g * dt; k.vv -= k.v / d * g * dt;
+        if (t - (k.fl || -9) > 2.2) { const want = Math.min(r0 * REL[k.i], bx - R * .62 - 8), s = Math.sign(k.u * k.vv - k.v * k.vu) || 1, vt = Math.sqrt(GM / d), tu = -k.v / d * s * vt, tv = k.u / d * s * vt, bl = 1 - Math.exp(-dt * .5);
+          k.vu += (tu - k.vu) * bl; k.vv += (tv - k.vv) * bl; k.vu += -k.u / d * (d - want) * .35 * dt; k.vv += -k.v / d * (d - want) * .35 * dt; }
+        k.u += k.vu * dt; k.v += k.vv * dt;
+        const hitR = R * 1.08; if (Math.hypot(k.u, k.v) < hitR) { const dd = Math.hypot(k.u, k.v) || 1, nu = k.u / dd, nv = k.v / dd, vr = k.vu * nu + k.vv * nv; k.u = nu * hitR; k.v = nv * hitR; if (vr < 0) { k.vu -= 1.55 * vr * nu; k.vv -= 1.55 * vr * nv; pulse = 1; } }
+        // a close pass is a round landing: a buy flies in
+        k.cd -= dt; if (Math.hypot(k.u, k.v) < R * 1.45 && k.cd <= 0) { k.cd = .45; sparks.push({ x0: bx + k.u, y0: by + k.v * TILT, u: 0 }); }
+        // the card's edges are walls: a hard fling ricochets round the well
+        const m = R * .3 + 6, sx = bx + k.u, sy = by + k.v * TILT;
+        if (sx < m) { k.u = m - bx; k.vu = Math.abs(k.vu) * .8; } else if (sx > w - m) { k.u = w - m - bx; k.vu = -Math.abs(k.vu) * .8; }
+        if (sy < m) { k.v = (m - by) / TILT; k.vv = Math.abs(k.vv) * .8; } else if (sy > h - m - 20) { k.v = (h - m - 20 - by) / TILT; k.vv = -Math.abs(k.vv) * .8; }
+        k.tr.push(scr(k)); if (k.tr.length > 28) k.tr.shift(); }
+      x.save(); x.strokeStyle = 'rgba(242,241,236,.12)'; x.setLineDash([4, 6]); x.beginPath(); x.ellipse(bx, by, r0, r0 * TILT, 0, 0, 7); x.stroke(); x.restore();
+      // trails: crisp dots, spaced out by speed
+      for (const k of coins) { const n = k.tr.length; for (let j = 0; j < n - 1; j += 2) { const [tx, ty] = k.tr[j]; x.globalAlpha = (j / n) * .5; x.fillStyle = k.i === 0 ? GOLD : SAGE; x.beginPath(); x.arc(tx, ty, 1.7, 0, 7); x.fill(); } } x.globalAlpha = 1;
+      const size = k => R * .62 * (.72 + .28 * clamp((k.v / r0 + 1) / 2)), drawSide = k => { const [sx, sy] = scr(k), s = size(k); ANYI.draw(x, 'coin', sx, sy, k === grabbed ? s * 1.15 : s, { color: '#e3c06a', rot: k === grabbed ? Math.sin(t * 9) * .08 : 0 }); if (k.i === 0) { x.font = '500 10px JB'; x.fillStyle = SAGE; x.textAlign = 'center'; x.fillText('YOUR COIN', sx, sy + s * .8 + 4); } };
+      coins.filter(k => k.v < 0).forEach(drawSide);
       pulse = Math.max(0, pulse - dt * 2.5); const pr = R * (1 + pulse * .07);
-      x.save(); x.translate(bx, by); x.fillStyle = '#a8862f'; x.beginPath(); x.arc(4, 5, pr, 0, 7); x.fill(); x.fillStyle = '#1b221e'; x.beginPath(); x.arc(0, 0, pr, 0, 7); x.fill(); x.strokeStyle = `rgba(227,192,106,${.6 + pulse * .4})`; x.lineWidth = 3; x.stroke();
+      x.save(); x.translate(bx + (pulse > .5 ? (Math.random() - .5) * pulse * 4 : 0), by); x.fillStyle = '#a8862f'; x.beginPath(); x.arc(4, 5, pr, 0, 7); x.fill(); x.fillStyle = '#1b221e'; x.beginPath(); x.arc(0, 0, pr, 0, 7); x.fill(); x.strokeStyle = `rgba(227,192,106,${.6 + pulse * .4})`; x.lineWidth = 3; x.stroke();
       const im = logo(show); if (im) { x.save(); x.beginPath(); x.arc(0, 0, pr - 7, 0, 7); x.clip(); x.drawImage(im, -pr + 7, -pr + 7, (pr - 7) * 2, (pr - 7) * 2); x.restore(); }
       else { const lbl = show ? '$' + String(show.unit || '').slice(0, 6).toUpperCase() : '$???'; x.font = `700 ${pr * (lbl.length > 5 ? .34 : .44)}px SG`; x.fillStyle = GOLD; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(lbl, 0, 2); x.textBaseline = 'alphabetic'; }
       x.restore();
-      side.filter(s => s.front).forEach(drawSide);
-      // now and then a side-coin's round lands: a buy flies in and the big coin thumps
-      if (Math.random() < dt * 2.2) { const s = side[(Math.random() * 3) | 0]; sparks.push({ x0: s.x, y0: s.y, u: 0 }); }
+      coins.filter(k => k.v >= 0).forEach(drawSide);
+      // now and then a side-coin's round lands on its own too
+      if (Math.random() < dt * 1.6) { const k = coins[(Math.random() * 3) | 0], [sx, sy] = scr(k); sparks.push({ x0: sx, y0: sy, u: 0 }); }
       sparks = sparks.filter(p => { p.u += dt * 1.5; if (p.u >= 1) { pulse = 1; return false; } const u = ease(p.u), xx = p.x0 + (bx - p.x0) * u, yy = p.y0 + (by - p.y0) * u - Math.sin(u * Math.PI) * 28;
         x.globalAlpha = 1 - clamp((p.u - .75) * 4); x.fillStyle = '#5fd38d'; x.font = '600 10.5px JB'; x.textAlign = 'center'; x.fillText('+buy', xx, yy); x.globalAlpha = 1; return true; });
-      x.font = '500 10.5px JB'; x.fillStyle = SAGE; x.textAlign = 'center'; x.fillText(show ? 'EVERY ROUND BUYS $' + String(show.unit || '').toUpperCase() : 'EVERY ROUND BUYS IT', bx, Math.min(h - 18, by + oy + R + 34)); x.textAlign = 'left'; }); })();
+      x.font = '500 10.5px JB'; x.fillStyle = SAGE; x.textAlign = 'center'; x.fillText(show ? 'EVERY ROUND BUYS $' + String(show.unit || '').toUpperCase() : 'EVERY ROUND BUYS IT', bx, Math.min(h - 18, by + r0 * TILT + R + 34)); x.textAlign = 'left'; }); })();
   async function look() { const q = $('#mintQ').value.trim(), out = $('#mintRes'); if (!q) return;
     try { let t; if (A.MINT.test(q)) { out.innerHTML = '<div class="stat">Looking it up on Jupiter…</div>'; const r = await api('resolve', '&q=' + encodeURIComponent(q)); t = r.thing; if (r.ok === false) { out.innerHTML = `<div class="stat err">${esc(r.why)}</div>`; return; } }
       else { const c = await catalog(); t = A.find(c, q, 1).find(x => x.held) || null; if (!t) { out.innerHTML = '<div class="stat err">Paste a token’s mint address, or try BONK, WIF or JUP.</div>'; return; } }
@@ -422,23 +519,35 @@
     $$('.fact b[data-n]').forEach(b => io.observe(b)); })();
 
   // ---------------------------------------------------------------- the exchange rate of everything: a balance scale with live prices on both pans
-  (() => { const cv = $('#scCv'); if (!cv) return; const SA = $('#scA'), SB = $('#scB'), S = { a: null, b: null, r: 1, ang: .35, vel: 0, t: 0, drop: 0 };
+  // the answer flips in like a departure board: every letter runs through a few others before it lands, left to right
+  let flipId = 0; const FL = { d: '0123456789', u: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', l: 'abcdefghijklmnopqrstuvwxyz' };
+  const flip = (el, html, plain) => { const id = ++flipId, tmp = document.createElement('span'); tmp.innerHTML = html;
+    const walk = n => { for (const ch of [...n.childNodes]) { if (ch.nodeType === 3) { const f = document.createDocumentFragment(); ch.textContent.split(/(\s+)/).forEach(wd => { if (!wd) return; if (/^\s+$/.test(wd)) { f.append(wd); return; } const w = document.createElement('span'); w.className = 'fw'; for (const c of wd) { const b = document.createElement('span'); b.className = 'fc'; b.textContent = c; w.append(b); } f.append(w); }); ch.replaceWith(f); } else walk(ch); } };
+    walk(tmp); el.innerHTML = `<span class="vh">${esc(plain)}</span><span aria-hidden="true">${tmp.innerHTML}</span>`; if (RM) return;
+    const cs = $$('.fc', el), fin = cs.map(c => c.textContent), pool = c => /\d/.test(c) ? FL.d : /[A-Z]/.test(c) ? FL.u : /[a-z]/.test(c) ? FL.l : null; let tick = 0;
+    const iv = setInterval(() => { if (id !== flipId) { clearInterval(iv); return; } tick++; let live = false;
+      cs.forEach((c, i) => { const stop = 3 + i * .8, p = pool(fin[i]); if (!p) return; if (tick < stop) { live = true; c.textContent = p[(Math.random() * p.length) | 0]; c.animate([{ transform: 'perspective(240px) rotateX(80deg)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 80 }); }
+        else if (c.textContent !== fin[i]) { c.textContent = fin[i]; c.animate([{ transform: 'perspective(240px) rotateX(80deg)', opacity: .35 }, { transform: 'none', opacity: 1 }], { duration: 120, easing: 'cubic-bezier(.2,1.5,.4,1)' }); } });
+      if (!live) clearInterval(iv); }, 45); };
+  (() => { const cv = $('#scCv'); if (!cv) return; const SA = $('#scA'), SB = $('#scB'), S = { a: null, b: null, r: 1, ang: .35, vel: 0, t: 0, drop: 0, hop: 0 };
+    // knock a pan: the beam swings, everything on the pans jumps, and it settles level again
+    cv.style.cursor = 'pointer'; cv.addEventListener('click', e => { if (!S.a) return; const r = cv.getBoundingClientRect(), side = e.clientX - r.left < r.width / 2 ? -1 : 1; S.vel = Math.max(-7, Math.min(7, S.vel + side * 4.6)); S.hop = 1; });
     const POPS = ['tsla', 'eggs', 'gold', 'btc', 'coffee', 'jpy', 'bonk', 'gas', 'nvda', 'bacon', 'eur', 'wif', 'milk', 'spy', 'aapl', 'bananas', 'power', 'bread'];
     const one = A.one;
     function fill(c) { const ord = ['everyday', 'energy', 'farm', 'metals', 'life', 'stocks', 'crypto', 'memes', 'money'];
       const html = ord.map(k => `<optgroup label="${esc(CATS[k])}">${c.things.filter(t => t.cat === k && t.price).sort((x, y) => x.name.localeCompare(y.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
       SA.innerHTML = html; SB.innerHTML = html; }
     function set(a, b) { const c = catalog.last; if (!c || !c.by[a] || !c.by[b] || a === b) return; S.a = c.by[a]; S.b = c.by[b]; SA.value = a; SB.value = b; S.r = S.a.price / S.b.price; S.vel = Math.min(4, S.vel + 3.4); S.drop = 0;
-      $('#scOut').innerHTML = `1 ${esc(one(S.a))} <em>=</em> ${qty(S.r)} ${esc(label(S.b))}`; $('#scSub').textContent = `${px(S.a.price)} per ${per(S.a)} · ${px(S.b.price)} per ${per(S.b)} · live`;
+      flip($('#scOut'), `1 ${esc(one(S.a))} <em>=</em> ${qty(S.r)} ${esc(label(S.b))}`, `1 ${one(S.a)} = ${qty(S.r)} ${label(S.b)}`); $('#scSub').textContent = `${px(S.a.price)} per ${per(S.a)} · ${px(S.b.price)} per ${per(S.b)} · live`;
       $('#scPost').href = 'https://x.com/intent/post?text=' + encodeURIComponent(`1 ${one(S.a)} = ${qty(S.r)} ${label(S.b)} right now.\n\nLaunch a coin. Pair it to anything.`) + '&url=' + encodeURIComponent(location.origin + '/?a=' + S.a.id + '&b=' + S.b.id + '#scale'); }
-    const rnd = () => { const p = POPS.filter(id => catalog.last && catalog.last.by[id] && catalog.last.by[id].price); const a = p[(Math.random() * p.length) | 0]; let b = a; while (b === a) b = p[(Math.random() * p.length) | 0]; set(a, b); };
+    const rnd = () => { const p = POPS.filter(id => catalog.last && catalog.last.by[id] && catalog.last.by[id].price); let a = p[(Math.random() * p.length) | 0], b = a; while (b === a) b = p[(Math.random() * p.length) | 0]; const by = catalog.last.by; if (by[a].price < by[b].price) [a, b] = [b, a]; set(a, b); };
     onCatalog(c => { if (!c || SA.options.length) return; catalog.last = catalog.last || c; fill(c); const q = new URLSearchParams(location.search), qa = q.get('a'), qb = q.get('b'); if (qa && qb && c.by[qa] && c.by[qb] && qa !== qb) set(qa, qb); else set('tsla', 'eggs'); });
     SA.onchange = () => { if (SA.value === S.b.id) { set(SA.value, S.a.id); } else set(SA.value, S.b.id); }; SB.onchange = () => { if (SB.value === S.a.id) set(S.b.id, SB.value); else set(S.a.id, SB.value); };
     $('#scSw').onclick = () => S.a && set(S.b.id, S.a.id); $('#scRand').onclick = rnd;
     loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); if (!S.a) return; const t = T / 1000;
       // a damped spring brings the beam level: equal value on both pans
-      S.vel += (-22 * S.ang - 3.6 * S.vel) * dt; S.ang = Math.max(-.42, Math.min(.42, S.ang + S.vel * dt)); S.drop = Math.min(1, S.drop + dt * 1.6); const ang = S.ang + Math.sin(t * 1.3) * .006;
-      const cx = w / 2, py = h * .2, L = Math.min(w * .36, 300), base = h - 16, sz = Math.min(64, w * .11);
+      S.vel += (-22 * S.ang - 3.6 * S.vel) * dt; S.ang = Math.max(-.3, Math.min(.3, S.ang + S.vel * dt)); S.drop = Math.min(1, S.drop + dt * 1.6); const ang = S.ang + Math.sin(t * 1.3) * .006;
+      const cx = w / 2, py = h * .22, L = Math.min(w * .36, 300), base = h - 16, sz = Math.min(64, w * .11);
       // the stand
       x.fillStyle = '#1b221e'; x.strokeStyle = 'rgba(242,241,236,.18)'; x.lineWidth = 1.5;
       x.beginPath(); x.roundRect(cx - 70, base - 12, 140, 12, 6); x.fill(); x.stroke();
@@ -454,9 +563,10 @@
         x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(ex0, ey0, 4, 0, 7); x.fill(); return pyy; };
       const lp = pan(lx, ly, -1), rp = pan(rx, ry, 1);
       // left: one of A. right: a heap of B (one object stands for many when the number is big)
-      const fallA = (1 - ease(S.drop)) * 120; ANYI.drawT(x, S.a, lx, lp - sz * .42 - fallA, sz, { rot: Math.sin(t * 1.6) * .05 });
+      S.hop = Math.max(0, S.hop - dt * 2.2); const jump = Math.sin((1 - S.hop) * Math.PI) * (S.hop > 0 ? 22 : 0);
+      const fallA = (1 - ease(S.drop)) * 120 + jump; ANYI.drawT(x, S.a, lx, lp - sz * .42 - fallA, sz, { rot: Math.sin(t * 1.6) * .05 + (S.hop ? Math.sin(t * 20) * .2 * S.hop : 0) });
       const n = S.r >= 1 ? Math.max(1, Math.min(15, Math.round(Math.log10(1 + S.r) * 4.5))) : 1, bs = S.r >= 1 ? sz * .62 : sz * Math.max(.38, Math.pow(S.r, .18) * .7);
-      let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 5 - row); for (let i = 0; i < cnt && k < n; i++, k++) { const d = Math.min(1, Math.max(0, S.drop * 1.6 - k * .06)); ANYI.drawT(x, S.b, rx + (i - (cnt - 1) / 2) * bs * .86, rp - bs * .38 - row * bs * .66 - (1 - ease(d)) * 140, bs, { rot: (k % 3 - 1) * .12 }); } }
+      let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 5 - row); for (let i = 0; i < cnt && k < n; i++, k++) { const d = Math.min(1, Math.max(0, S.drop * 1.6 - k * .06)); ANYI.drawT(x, S.b, rx + (i - (cnt - 1) / 2) * bs * .86, rp - bs * .38 - row * bs * .66 - (1 - ease(d)) * 140 - jump * (1 + (k % 3) * .35), bs, { rot: (k % 3 - 1) * .12 + (S.hop ? (k % 2 ? 1 : -1) * S.hop * .5 : 0) }); } }
       x.font = `500 ${w < 500 ? 10 : 11}px JB`; x.fillStyle = '#9aa59d'; x.textAlign = 'center'; const tl = '1 ' + one(S.a).toUpperCase(), tr = qty(S.r).toUpperCase() + ' ' + String(label(S.b)).toUpperCase(), cl = (tx, X) => { const hw = x.measureText(tx).width / 2 + 6; return Math.min(w - hw, Math.max(hw, X)); };
       if (!window.ANYVIDEO) { x.fillText(tl, cl(tl, lx), lp + 46); x.fillText(tr, cl(tr, rx), rp + 46); } x.textAlign = 'left'; }); })();
 
@@ -509,18 +619,39 @@
     let raf = 0, t0 = performance.now(); const go = T => { raf = 0; rows.forEach(r => { const half = r.scrollWidth / 2, v = +r.dataset.v || 1, off = ((scrollY * .45 + (RM ? 0 : (T - t0) * .02)) * v) % half; r.style.transform = `translate3d(${v > 0 ? -off : off - half}px,0,0)`; }); if (!RM) raf = requestAnimationFrame(go); };
     const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { if (!raf) raf = requestAnimationFrame(go); } else { cancelAnimationFrame(raf); raf = 0; } }); $$('.kin').forEach(k => io.observe(k)); if (RM) addEventListener('scroll', () => go(performance.now()), { passive: true }); })();
 
-  // ---------------------------------------------------------------- the receipt printer: an example round, priced live, printing line by line
-  (() => { const paper = $('#rcp'); if (!paper) return; const IDS = ['eggs', 'gold', 'tsla', 'coffee', 'bonk', 'jpy', 'gas', 'btc']; let i = 0, busy = false;
+  // ---------------------------------------------------------------- the receipt printer: an example round, priced live, printing line by line.
+  // Pull the receipt down (or tap it) and it tears off along a ripped edge and flutters away; the printer feeds the next one.
+  (() => { const paper = $('#rcp'); if (!paper) return; const box = paper.parentElement, IDS = ['eggs', 'gold', 'tsla', 'coffee', 'bonk', 'jpy', 'gas', 'btc']; let i = 0, busy = false, ready = false, auto = 0, seen = false, drag = null;
     const line = (a, b = '', cls = '') => `<div class="l ${cls}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
-    async function print() { const c = catalog.last; if (!c || !c.sol.price || busy || document.hidden || !seen) return; busy = true; const t = c.by[IDS[i++ % IDS.length]]; if (!t || !t.price) { busy = false; return; }
+    async function print() { const c = catalog.last; if (!c || !c.sol.price || busy || ready || document.hidden || !seen) return; busy = true; const t = c.by[IDS[i++ % IDS.length]]; if (!t || !t.price) { busy = false; return; }
       const solIn = .5, usd0 = solIn * c.sol.price, units = usd0 / t.price, held = t.held && t.held.mint && t.cat !== 'everyday', tok = held ? t.held.symbol : 'USDC', amt = held ? units * ((t.held && t.held.per) || 1) : usd0;
       const rows = ['<div class="c h">ANY · PILE RECEIPT</div>', '<div class="c">EXAMPLE · ROUND OF 0.5 SOL</div>', '<div class="r"></div>', line('THING', t.id), line('COIN', 'your coin'), line('SOL IN', solIn.toFixed(3)), line('USD', usd(usd0)), line(held ? 'BOUGHT' : 'SET ASIDE', `${qty(amt)} ${tok}`), line('PILE', `+${qty(units)} ${label(t)}`, 'tot'), '<div class="r"></div>',
         `<div class="m">any:s:${esc(t.id)}:COIN_MINT:${Math.round(solIn * 1e9)}:${Math.round(usd0 * 100)}:VOL:${esc(tok)}:${qty(amt).replace(/,/g, '')}</div>`, '<div class="bars">' + Array.from({ length: 34 }, (_, k) => `<i style="width:${1 + ((k * 7) % 4)}px"></i>`).join('') + '</div>'];
-      paper.classList.remove('tear'); paper.innerHTML = ''; paper.style.maxHeight = '0px';
+      paper.style.transition = ''; paper.style.transform = ''; paper.innerHTML = ''; paper.style.maxHeight = '0px';
       for (const r of rows) { paper.insertAdjacentHTML('beforeend', r); paper.style.maxHeight = paper.scrollHeight + 'px'; await sleep(RM ? 0 : 230); }
-      await sleep(2600); paper.classList.add('tear'); await sleep(600); busy = false; print(); }
-    let seen = false; const io = new IntersectionObserver(es => { seen = es[0].isIntersecting; if (seen && !busy) print(); }, { threshold: .3 }); io.observe(paper.parentElement);
-    onCatalog(c => { if (c) { catalog.last = catalog.last || c; if (seen && !busy) print(); } }); })();
+      busy = false; ready = true; arm(); }
+    const arm = () => { clearTimeout(auto); auto = setTimeout(() => { if (seen && !drag && !document.hidden) tear(0, 40, (Math.random() - .5) * 50); else arm(); }, 5600); };
+    // the ripped edges: a fresh jagged line every tear
+    const rip = () => { const top = [], bot = []; for (let k = 0; k <= 14; k++) top.push(`${(k / 14 * 100).toFixed(1)}% ${(Math.random() * 7).toFixed(1)}px`); for (let k = 16; k >= 0; k--) bot.push(`${(k / 16 * 100).toFixed(1)}% calc(100% - ${k % 2 ? 7 : 0}px)`); return `polygon(${top.join(',')},${bot.join(',')})`; };
+    function tear(vx, vy, spin) { if (!ready) return; ready = false; clearTimeout(auto);
+      if (!RM) { const sh = paper.cloneNode(true), dy = drag ? drag.pull : 0; sh.removeAttribute('id'); sh.classList.remove('drag'); sh.classList.add('torn');
+        sh.style.cssText = `position:absolute;left:${paper.offsetLeft}px;top:${paper.offsetTop}px;width:${paper.offsetWidth}px;height:${paper.offsetHeight}px;max-height:none;margin:0;clip-path:${rip()};transform:translateY(${dy}px)`; box.append(sh);
+        let X = 0, Y = dy, r = drag ? drag.rot : 0, t0 = performance.now(), last = t0; const ph = Math.random() * 6;
+        const step = T => { const dt = Math.min(.033, (T - last) / 1000), age = (T - t0) / 1000; last = T; vy += 1100 * dt; vy *= Math.pow(.3, dt); vx *= Math.pow(.55, dt); spin *= Math.pow(.7, dt);
+          X += (vx + Math.sin(age * 5.5 + ph) * 70) * dt; Y += vy * dt; r += spin * dt; sh.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) rotate(${(r + Math.sin(age * 4.4 + ph) * 12).toFixed(1)}deg)`;
+          sh.style.opacity = Math.max(0, 1 - Math.max(0, age - .75) / .55).toFixed(2); if (age < 1.3) requestAnimationFrame(step); else sh.remove(); };
+        requestAnimationFrame(step); }
+      drag = null; paper.classList.remove('drag'); paper.style.transition = 'none'; paper.style.transform = ''; paper.innerHTML = ''; paper.style.maxHeight = '0px'; setTimeout(print, RM ? 150 : 650); }
+    paper.addEventListener('pointerdown', e => { if (!ready) return; drag = { x0: e.clientX, y0: e.clientY, pull: 0, rot: 0, hist: [[e.clientX, e.clientY, performance.now()]], moved: 0 }; paper.classList.add('drag'); try { paper.setPointerCapture(e.pointerId); } catch (er) { } });
+    paper.addEventListener('pointermove', e => { if (!drag) return; const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0; drag.moved = Math.max(drag.moved, Math.hypot(dx, dy)); drag.hist.push([e.clientX, e.clientY, performance.now()]); if (drag.hist.length > 6) drag.hist.shift();
+      // it gives a little, then rips: past 90px of pull it comes away in your hand and flies with the throw
+      drag.pull = dy > 0 ? (dy < 90 ? dy * .42 : 38) : dy * .08; drag.rot = Math.max(-6, Math.min(6, dx * .05)); paper.style.transform = `translateY(${drag.pull.toFixed(1)}px) rotate(${drag.rot.toFixed(2)}deg)`;
+      if (dy > 90) { const a = drag.hist[0], b = drag.hist[drag.hist.length - 1], s = Math.max(16, b[2] - a[2]) / 1000; tear(Math.max(-900, Math.min(900, (b[0] - a[0]) / s)), Math.max(80, Math.min(1400, (b[1] - a[1]) / s)), dx * .8); } });
+    const up = e => { if (!drag) return; if (drag.moved < 6 && e.type === 'pointerup') { tear((Math.random() - .5) * 160, 140, (Math.random() - .5) * 80); return; }
+      paper.classList.remove('drag'); paper.style.transition = 'transform .45s cubic-bezier(.2,1.7,.4,1)'; paper.style.transform = ''; drag = null; arm(); };
+    paper.addEventListener('pointerup', up); paper.addEventListener('pointercancel', up);
+    const io = new IntersectionObserver(es => { seen = es[0].isIntersecting; if (seen) print(); }, { threshold: .3 }); io.observe(box);
+    onCatalog(c => { if (c) { catalog.last = catalog.last || c; print(); } }); })();
 
   // ---------------------------------------------------------------- the close: things raining behind the question. The pointer pushes
   // them aside; a click anywhere in the band throws a fistful up into the air.
