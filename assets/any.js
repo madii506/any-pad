@@ -142,14 +142,55 @@ window.A = (() => {
     st('check your wallet…'); const signed = WL.p.signAllTransactions ? await WL.p.signAllTransactions(txs) : [await WL.p.signTransaction(txs[0])];
     st('sending…'); return api('send', '', { txs: signed.map(t => b64(t.serialize())) });
   }
-  // the background is alive on the inner pages: faint things drifting up, slowly turning
-  if (!RM && !document.body.classList.contains('home')) { const cv = document.createElement('canvas'); cv.id = 'bgfx'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
-    const KEYS = ['gold', 'egg', 'coffee', 'chart', 'banana', 'bread', 'milk', 'gas', 'cheese', 'tomato', 'bolt'], R = ANYI.REAL, N = innerWidth < 700 ? 9 : 16; ANYI.warm();
-    const ps = Array.from({ length: N }, (_, i) => ({ k: KEYS[(Math.random() * KEYS.length) | 0], t: i % 3 ? null : R[(Math.random() * R.length) | 0], x: Math.random(), y: Math.random(), v: .006 + Math.random() * .012, s: 18 + Math.random() * 26, r: Math.random() * 6, vr: (Math.random() - .5) * .3, a: .035 + Math.random() * .04 }));
-    let last = 0; const step = T => { requestAnimationFrame(step); if (document.hidden || T - last < 40) return; const dt = Math.min(.1, (T - (last || T)) / 1000); last = T;
-      const d = Math.min(1.5, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
+  // the background is alive on every page. Four layers, all crisp, no glow:
+  //  · a faint dot field that slides with the scroll, bulges round the pointer and ripples (from a click, and now and then on its own)
+  //  · the 1% dripping: short gold trails falling down the dot columns, faster while you scroll
+  //  · little marks that keep re-rolling where they stand
+  //  · real things drifting up at three depths, sliding with the scroll at their own pace and shying from the pointer
+  // About 25 frames a second, paused while hidden or while the home intro plays, and off with reduced motion.
+  if (!RM) { const cv = document.createElement('canvas'); cv.id = 'bgfx'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
+    const bd = document.body, page = bd.dataset.page || (bd.classList.contains('home') ? 'home' : 'page'), calm = page === 'docs' || page === 'console' ? .5 : 1, small = innerWidth < 700;
+    const KEYS = ['gold', 'egg', 'coffee', 'chart', 'banana', 'bread', 'milk', 'gas', 'cheese', 'tomato', 'bolt'], R = ANYI.REAL, G = small ? 26 : 30, MK = '✱+×·÷%$#'; ANYI.warm();
+    const things = Array.from({ length: Math.round((small ? 12 : 24) * calm) }, (_, i) => { const z = [.35, .65, 1][i % 3];
+      return { k: KEYS[(Math.random() * KEYS.length) | 0], t: i % 2 ? R[(Math.random() * R.length) | 0] : null, x: Math.random(), y: Math.random(), z, v: (.012 + Math.random() * .014) * (.55 + z), s: (15 + Math.random() * 12) * (.6 + z * .75), r: Math.random() * 6, vr: (Math.random() - .5) * .35, a: (.05 + .08 * z) * (calm < 1 ? .7 : 1), ph: Math.random() * 6, ox: 0, oy: 0 }; });
+    let drips = [], marks = [], waves = [], px = -1e4, py = -1e4, lastY = scrollY, sv = 0, last = 0, tWave = 2 + Math.random() * 3, tDrip = 0, tMark = 0, clock = 0;
+    addEventListener('pointermove', e => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { px = e.clientX; py = e.clientY; } }, { passive: true });
+    addEventListener('pointerout', e => { if (!e.relatedTarget) px = py = -1e4; });
+    addEventListener('pointerdown', e => { waves.push({ x: e.clientX, y: e.clientY, age: 0, k: 1 }); if (waves.length > 5) waves.shift(); }, { passive: true });
+    const step = T => { requestAnimationFrame(step); if (document.hidden || T - last < 40 || document.documentElement.classList.contains('intro-on')) return; const dt = Math.min(.1, (T - (last || T)) / 1000); last = T; clock += dt;
+      const d = Math.min(1.25, devicePixelRatio || 1), w = innerWidth, h = innerHeight; if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { cv.width = Math.round(w * d); cv.height = Math.round(h * d); }
       const x = cv.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, w, h);
-      for (const p of ps) { p.y -= p.v * dt; p.r += p.vr * dt; if (p.y < -.08) { p.y = 1.08; p.x = Math.random(); } x.globalAlpha = p.a; if (p.t && p.t.logo) ANYI.drawT(x, p.t, p.x * w, p.y * h, p.s, { rot: p.r * .2 }); else ANYI.draw(x, p.k, p.x * w, p.y * h, p.s, { rot: p.r }); } x.globalAlpha = 1; };
+      const dy = scrollY - lastY; lastY = scrollY; sv += (Math.max(-4000, Math.min(4000, dy / Math.max(dt, .016))) - sv) * .25; const fast = Math.min(1, Math.abs(sv) / 1800);
+      // now and then a ripple starts somewhere on its own
+      if ((tWave -= dt) <= 0) { tWave = (small ? 3 : 4.5) + Math.random() * 4; waves.push({ x: Math.random() * w, y: Math.random() * h, age: 0, k: .7 }); }
+      waves = waves.filter(v => (v.age += dt) < 2.4);
+      // ---- the dot field: slides with the scroll at a fraction of its speed, so it reads as far behind the page
+      const oy = -((scrollY * .18) % G), cols = Math.ceil(w / G) + 1, rows = Math.ceil(h / G) + 2, pr = 170;
+      const hot = []; x.globalAlpha = .08 * calm; x.fillStyle = '#a9bfae';
+      for (let j = 0; j < rows; j++) { const y0 = oy + j * G + G / 2;
+        for (let i = 0; i < cols; i++) { const x0 = i * G + G / 2; let e = 0, mx = 0, my = 0;
+          const ddx = x0 - px, ddy = y0 - py, dd = ddx * ddx + ddy * ddy; if (dd < pr * pr) { const q = Math.sqrt(dd) || 1, f = 1 - q / pr; e += f * f * .55; mx += ddx / q * f * 7; my += ddy / q * f * 7; }
+          for (const v of waves) { const vx = x0 - v.x, vy = y0 - v.y, q = Math.sqrt(vx * vx + vy * vy) || 1, ring = v.age * 400, f = 1 - Math.abs(q - ring) / 46; if (f > 0) { const k = f * v.k * (1 - v.age / 2.4); e += k * .5; mx += vx / q * k * 6; my += vy / q * k * 6; } }
+          if (e < .006) x.fillRect(x0 - .85, y0 - .85, 1.7, 1.7); else hot.push(x0 + mx, y0 + my, e); } }
+      for (let n = 0; n < hot.length; n += 3) { const e = hot[n + 2], s = e > .2 ? 2.2 : 1.6; x.globalAlpha = Math.min(.65, .08 * calm + e); x.fillStyle = e > .12 ? '#e3c06a' : '#a9bfae'; x.fillRect(hot[n] - s / 2, hot[n + 1] - s / 2, s, s); }
+      // ---- the 1% dripping down the dot columns: a bright head and a short fading tail, faster and more of them while you scroll
+      tDrip -= dt * (1 + fast * 4); if (tDrip <= 0) { tDrip = (small ? .7 : .42) / calm * (.6 + Math.random() * .8); const c = (Math.random() * cols) | 0;
+        drips.push({ x: c * G + G / 2, y: -20 - Math.random() * 60, v: 80 + Math.random() * 180, L: 30 + Math.random() * 110, gold: Math.random() < .8, end: Math.random() < .35 ? h * (.3 + Math.random() * .6) : h + 200, a: 1 }); }
+      x.lineWidth = 1.2; drips = drips.filter(p => { p.y += (p.v + Math.abs(sv) * .25) * dt; if (p.y > p.end) p.a -= dt * 2.5; if (p.a <= 0 || p.y - p.L > h) return false;
+        const col = p.gold ? '227,192,106' : '169,191,174'; for (let k = 0; k < 6; k++) { x.strokeStyle = `rgba(${col},${((1 - k / 6) * .36 * p.a * calm).toFixed(3)})`; x.beginPath(); x.moveTo(p.x, p.y - p.L * k / 6); x.lineTo(p.x, p.y - p.L * (k + 1) / 6); x.stroke(); }
+        x.globalAlpha = .78 * p.a * calm; x.fillStyle = p.gold ? '#e3c06a' : '#a9bfae'; x.fillRect(p.x - 1.4, p.y - 1.4, 2.8, 2.8); return true; });
+      // ---- marks that keep re-rolling where they stand
+      tMark -= dt; if (tMark <= 0 && marks.length < (small ? 6 : 12) * calm) { tMark = .25 + Math.random() * .5; marks.push({ x: ((Math.random() * cols) | 0) * G + G / 2, fy: oy + ((Math.random() * (rows - 2)) | 0) * G + G / 2 + scrollY * .18, age: 0, life: 1.2 + Math.random() * 2, ch: MK[(Math.random() * MK.length) | 0], n: 0, every: 3 + ((Math.random() * 4) | 0), gold: Math.random() < .3 }); }
+      x.font = '600 11px JB'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      marks = marks.filter(m => { m.age += dt; if (m.age > m.life) return false; if (++m.n % m.every === 0) m.ch = MK[(Math.random() * MK.length) | 0];
+        x.globalAlpha = Math.min(1, m.age * 5, (m.life - m.age) * 4) * .3 * calm; x.fillStyle = m.gold ? '#e3c06a' : '#c9d4cc'; x.fillText(m.ch, m.x, m.fy - scrollY * .18); return true; });
+      // ---- real things drifting up at three depths; the near ones slide more with the scroll and shy from the pointer
+      for (const p of things) { p.y -= p.v * dt + dy / h * (.1 + .3 * p.z); p.r += p.vr * dt; p.x += Math.sin(clock * .35 + p.ph) * .012 * dt;
+        if (p.y < -.1) { p.y = 1.1; p.x = Math.random(); } else if (p.y > 1.12) { p.y = -.08; p.x = Math.random(); }
+        const X = p.x * w, Y = p.y * h, qx = X - px, qy = Y - py, q = Math.hypot(qx, qy); let tx = 0, ty = 0; if (q < 160 && q > 1) { const f = (1 - q / 160) * 46 * p.z; tx = qx / q * f; ty = qy / q * f; }
+        p.ox += (tx - p.ox) * Math.min(1, dt * 6); p.oy += (ty - p.oy) * Math.min(1, dt * 6);
+        x.globalAlpha = p.a; if (p.t && p.t.logo) ANYI.drawT(x, p.t, X + p.ox, Y + p.oy, p.s, { rot: p.r * .2 }); else ANYI.draw(x, p.k, X + p.ox, Y + p.oy, p.s, { rot: p.r }); }
+      x.globalAlpha = 1; };
     requestAnimationFrame(step); }
   // a thin bar under the nav for how far down a long page you are
   if (document.body.dataset.page === 'docs') { const b = document.createElement('div'); b.className = 'readbar'; document.body.append(b); const f = () => { const m = document.documentElement.scrollHeight - innerHeight; b.style.transform = `scaleX(${m > 0 ? Math.min(1, scrollY / m) : 0})`; }; addEventListener('scroll', f, { passive: true }); f(); }
