@@ -145,6 +145,20 @@ async function catalog() {
   const v = { at: Date.now(), sol: { price: sol.price ?? null, change: sol.change ?? null }, count: things.length, things };
   catCache = { t: Date.now(), v }; return v;
 }
+// a thing's price over the last six years, for its chart: FRED's copy of the BLS, EIA, IMF and Census series. Tokens and currencies keep no history here.
+const serCache = {};
+async function series(q) {
+  const id = String(q.get('id') || ''), t = BY[id]; if (!t) throw new Error('that isn’t on the shelf');
+  const sid = t.src.fred || t.src.bls; if (!sid) return { id, points: [], why: t.src.fx ? 'Currencies are priced from daily reference rates; no history is kept here.' : 'Tokens are priced live on Solana; see the token page on Solscan for its chart.' };
+  const c = serCache[sid]; if (c && Date.now() - c.t < 12 * 3600000) return c.v;
+  const since = new Date(Date.now() - 6 * 365 * 864e5).toISOString().slice(0, 10), mult = t.src.fred ? (t.src.mult || 1) : 1;
+  const r = await fetch(`https://fred.stlouisfed.org/graph/fredgraph.csv?id=${encodeURIComponent(sid)}&cosd=${since}`, { signal: AbortSignal.timeout(9000), headers: { accept: 'text/csv' } });
+  if (!r.ok) throw new Error('the price history is unavailable right now');
+  const pts = (await r.text()).trim().split('\n').slice(1).map(l => l.split(',')).map(([dd, v]) => [dd, n(v)]).filter(([dd, v]) => v != null && /^\d{4}-\d\d-\d\d$/.test(dd)).map(([dd, v]) => [dd, +(v * mult).toPrecision(6)]);
+  let pick = pts; if (pts.length > 600) { const step = Math.ceil(pts.length / 520); pick = pts.filter((_, i) => i % step === 0 || i === pts.length - 1); }   // daily series thinned to ~weekly
+  const v = { id, series: sid, link: 'https://fred.stlouisfed.org/series/' + sid, src: t.src.by || SRC.blsf, points: pick };
+  if (pick.length) serCache[sid] = { t: Date.now(), v }; return v;
+}
 async function live() { const c = await catalog(); return { at: c.at, source: 'Jupiter', sol: c.sol }; }
 // any token on Solana: found on Jupiter by its mint. Only verified tokens, or ones with real liquidity, can be paired.
 async function resolve(q) {
@@ -329,6 +343,7 @@ module.exports = async (req, res) => { if (req.method === 'GET') res.setHeader('
   try {
     if (a === 'catalog') return out(res, 200, await catalog(), 's-maxage=60, stale-while-revalidate=600');
     if (a === 'live') return out(res, 200, await live(), 's-maxage=30, stale-while-revalidate=120');
+    if (a === 'series') return out(res, 200, await series(q), 's-maxage=43200, stale-while-revalidate=86400');
     if (a === 'resolve') return out(res, 200, await resolve(q), 's-maxage=60, stale-while-revalidate=300');
     if (a === 'thing') return out(res, 200, await thingOf(q.get('id')), 's-maxage=60, stale-while-revalidate=300');
     if (a === 'coins') return out(res, 200, await coins(), 's-maxage=15, stale-while-revalidate=60');
