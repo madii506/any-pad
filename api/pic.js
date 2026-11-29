@@ -12,13 +12,14 @@ async function get(url, ms = 6000, headers = {}) {
   const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
   try { const r = await fetch(url, { signal: c.signal, headers: { 'user-agent': 'any-pad', ...headers } }); if (!r.ok) throw new Error('http ' + r.status); return r; } finally { clearTimeout(t); }
 }
-// the sharpest real logo: Jupiter's own copy for a token, the xStocks logo for a share
-async function logoOf(id) {
-  const t = BY[id], mint = t ? t.src && t.src.mint : id.startsWith('m-') && MINT.test(id.slice(2)) ? id.slice(2) : null;
+// every real logo we know for it, sharpest first: Jupiter's copy, then the one in the catalog (Raydium's small copy for a token)
+async function logosOf(id) {
+  const t = BY[id], mint = t ? t.src && t.src.mint : id.startsWith('m-') && MINT.test(id.slice(2)) ? id.slice(2) : null, out = [];
   if (mint && (!t || t.cat === 'crypto' || t.cat === 'memes')) {
-    try { const arr = await (await get(`${JUP}/tokens/v2/search?query=${mint}`, 5000, JUPH)).json(); const j = (Array.isArray(arr) ? arr : []).find(x => x.id === mint); if (j && j.icon) return j.icon; } catch { }
+    try { const arr = await (await get(`${JUP}/tokens/v2/search?query=${mint}`, 4000, JUPH)).json(); const j = (Array.isArray(arr) ? arr : []).find(x => x.id === mint); if (j && j.icon) out.push(j.icon); } catch { }
   }
-  return t ? t.logo : null;
+  if (t && t.logo && !out.includes(t.logo)) out.push(t.logo);
+  return out.filter(u => /^https:\/\//.test(u));
 }
 
 module.exports = async (req, res) => {
@@ -28,8 +29,9 @@ module.exports = async (req, res) => {
   try {
     const sharp = require('sharp');
     base = base || fs.readFileSync(path.join(__dirname, 'pic-base.png')); front = front || fs.readFileSync(path.join(__dirname, 'pic-front.png'));
-    const url = await logoOf(id); if (!url || !/^https:\/\//.test(url)) return plain();
-    const buf = Buffer.from(await (await get(url)).arrayBuffer()); if (buf.length > 6e6) return plain();
+    // the first logo that loads (a slow IPFS copy gives way to the catalog's own)
+    let buf = null; for (const url of await logosOf(id)) { try { const b = Buffer.from(await (await get(url, 4500)).arrayBuffer()); if (b.length > 100 && b.length < 6e6 && (await sharp(b, { limitInputPixels: 4e7 }).metadata()).width) { buf = b; break; } } catch { } }
+    if (!buf) return plain();
     const d = R * 2, P = 8;
     const mask = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${d}" height="${d}"><circle cx="${R}" cy="${R}" r="${R}" fill="#fff"/></svg>`);
     const ring = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${d + P * 2}" height="${d + P * 2}"><circle cx="${R + P}" cy="${R + P}" r="${R}" fill="none" stroke="#0f1311" stroke-opacity=".55" stroke-width="7.5"/></svg>`);
