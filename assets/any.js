@@ -161,19 +161,32 @@ window.A = (() => {
       for (const p of ps) { p.vy += 1300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; x.globalAlpha = Math.max(0, 1 - Math.max(0, age - 1.6) / .8); if (t) ANYI.drawT(x, t, p.x, p.y, p.s, { rot: p.r }); else ANYI.draw(x, 'coin', p.x, p.y, p.s, { color: '#e3c06a', rot: p.r }); }
       if (age < 2.4) requestAnimationFrame(step); else cv.remove(); }; requestAnimationFrame(step); }
   // the warehouse floor before the first round: one open box per shelf, its things taking turns above it. Nothing is in them yet.
-  function floor(el, c) { el.innerHTML = '<div class="card wfloor"><canvas aria-label="Seven empty boxes, one per shelf"></canvas></div>';
+  // the warehouse floor before the first round: one open box per shelf, its things taking turns above it. Nothing is in them yet.
+  // Click a box (or wait) and it throws a handful of its shelf's real things into the air; they fall back in.
+  function floor(el, c) { el.innerHTML = '<div class="card wfloor"><canvas aria-label="One empty box per shelf. Click one to see what it holds."></canvas></div>';
     const cats = ['everyday', 'energy', 'farm', 'metals', 'money', 'stocks', 'crypto', 'memes', 'life'], by = {}; for (const k of cats) by[k] = c ? c.things.filter(t => t.cat === k) : [];
-    const cv = $('canvas', el); loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const n = w < 640 ? 4 : w < 1100 ? 7 : 9, list = cats.slice(0, n), gap = w / n, s = Math.min(gap * .62, 110), t = T / 1000;
+    const cv = $('canvas', el); let parts = [], kicks = {}, geo = null, nextAuto = 3; cv.style.cursor = 'pointer';
+    const toss = (i, many) => { if (!geo || !geo.list[i]) return; const k = geo.list[i], items = by[k]; if (!items.length) return; kicks[i] = 1; const { gap, s, cy } = geo, cx = gap * (i + .5), my = cy - s * .25 - s * .3;
+      for (let n = 0; n < (many ? 12 : 7); n++) { const a = -Math.PI / 2 + (Math.random() - .5) * 1.5, v = s * (2.9 + Math.random() * 1.6); parts.push({ t: items[(Math.random() * items.length) | 0], x: cx + (Math.random() - .5) * s * .2, y: my, vx: Math.cos(a) * v * .55, vy: Math.sin(a) * v, r: 0, vr: (Math.random() - .5) * 8, z: s * (.26 + Math.random() * .12), my, out: false }); } };
+    cv.addEventListener('click', e => { if (!geo) return; const r = cv.getBoundingClientRect(), i = Math.floor((e.clientX - r.left) / geo.gap); toss(Math.max(0, Math.min(geo.list.length - 1, i)), true); nextAuto = performance.now() / 1000 + 6; });
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const n = w < 640 ? 4 : w < 1100 ? 7 : 9, list = cats.slice(0, n), gap = w / n, s = Math.min(gap * .62, 110), t = T / 1000;
+      geo = { list, gap, s, cy: h * .56 }; if (!RM && t > nextAuto) { nextAuto = t + 4.5 + Math.random() * 3; toss((Math.random() * n) | 0, false); }
       x.strokeStyle = 'rgba(242,241,236,.12)'; x.lineWidth = 1; x.beginPath(); x.moveTo(24, h * .56 + s * .3); x.lineTo(w - 24, h * .56 + s * .3); x.stroke();
-      list.forEach((k, i) => { const cx = gap * (i + .5), cy = h * .56, items = by[k], cur = items.length ? items[Math.floor(t / 2.4 + i * .7) % items.length] : null, ph = (t / 2.4 + i * .7) % 1;
-        const P = (a, b, cc) => [cx + (a - b) * .866, cy + (a + b) * .5 - cc - s * .25], W = s * .5, H = s * .38;
+      list.forEach((k, i) => { kicks[i] = Math.max(0, (kicks[i] || 0) - dt * 2.2); const bob = Math.sin((1 - kicks[i]) * Math.PI) * (kicks[i] > 0 ? s * .07 : 0);
+        const cx = gap * (i + .5), cy = h * .56 - bob, items = by[k], cur = items.length ? items[Math.floor(t / 2.4 + i * .7) % items.length] : null, ph = (t / 2.4 + i * .7) % 1;
+        const P = (a, b, cc) => [cx + (a - b) * .866, cy + (a + b) * .5 - cc - s * .25], W = s * .5, H = s * .38, lid = kicks[i] * s * .09;
         const poly = (pts, f) => { x.beginPath(); pts.forEach((p, j) => j ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fillStyle = f; x.fill(); };
+        // the back flaps open up when it throws
+        if (lid > .5) { poly([P(0, 0, H), P(0, W, H), P(-lid, W, H + lid * 1.6), P(-lid, 0, H + lid * 1.6)], '#8fa595'); poly([P(0, 0, H), P(W, 0, H), P(W, -lid, H + lid * 1.6), P(0, -lid, H + lid * 1.6)], '#b9cbbd'); }
         poly([P(0, 0, H), P(W, 0, H), P(W, W, H), P(0, W, H)], '#070908');
         const fy = cy - s * .62 + Math.sin(t * 2 + i) * 5, a = ph < .12 ? ph / .12 : ph > .88 ? (1 - ph) / .12 : 1;
-        x.globalAlpha = Math.max(0, a); if (cur) ANYI.drawT(x, cur, cx, fy, s * .46, { rot: Math.sin(t + i) * .08 }); x.globalAlpha = 1;
+        x.globalAlpha = Math.max(0, a) * (1 - Math.min(1, kicks[i] * 2)); if (cur) ANYI.drawT(x, cur, cx, fy, s * .46, { rot: Math.sin(t + i) * .08 }); x.globalAlpha = 1;
         poly([P(0, W, H), P(W, W, H), P(W, W, 0), P(0, W, 0)], '#f2f1ec'); poly([P(W, W, H), P(W, 0, H), P(W, 0, 0), P(W, W, 0)], '#a9bfae');
-        x.fillStyle = '#f2f1ec'; x.font = `600 ${Math.max(12, s * .14)}px SG`; x.textAlign = 'center'; x.fillText(CATS[k], cx, cy + s * .62);
-        x.fillStyle = '#6c776f'; x.font = `500 ${Math.max(10, s * .1)}px JB`; x.fillText(`${items.length} THING${items.length === 1 ? '' : 'S'}${n > 4 ? ' · NONE IN' : ''}`, cx, cy + s * .62 + Math.max(15, s * .17)); x.textAlign = 'left'; }); }); }
+        x.fillStyle = '#f2f1ec'; x.font = `600 ${Math.max(12, s * .14)}px SG`; x.textAlign = 'center'; x.fillText(CATS[k], cx, h * .56 + s * .62);
+        x.fillStyle = '#6c776f'; x.font = `500 ${Math.max(10, s * .1)}px JB`; x.fillText(`${items.length} THING${items.length === 1 ? '' : 'S'}${n > 4 ? ' · NONE IN' : ''}`, cx, h * .56 + s * .62 + Math.max(15, s * .17)); x.textAlign = 'left'; });
+      // what was thrown: up, over, and back down into its box
+      parts = parts.filter(p => { p.vy += s * 9.5 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.r += p.vr * dt; if (p.vy < 0) p.out = true; return !(p.out && p.vy > 0 && p.y > p.my) && p.y < h + 40; });
+      for (const p of parts) ANYI.drawT(x, p.t, p.x, p.y, p.z, { rot: p.r * .2 }); }); }
   // a coin's default picture: the real logo in the ANY box for a token or a share (drawn by /api/pic), the picture in /img/p otherwise
   const pic = t => !t ? '/img/p/coins.png' : (t.logo && ['stocks', 'crypto', 'memes', 'coins'].includes(t.cat)) ? '/api/pic?id=' + encodeURIComponent(t.id) : '/img/p/' + (String(t.id).startsWith('m-') ? 'coins' : t.id) + '.png';
   const txLink = sig => `<a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">${short(sig)} ↗</a>`;

@@ -116,48 +116,66 @@
   // ---------------------------------------------------------------- the picture wall: the default picture a coin gets (the box with the
   // real logo or flag of its thing), two rows running opposite ways. A tile opens the launcher with that thing already picked.
   onCatalog(c => { if (!c) return; const r1 = $('#pr1 .run'), r2 = $('#pr2 .run'); if (!r1 || r1.dataset.on) return; r1.dataset.on = 1;
-    const tile = t => `<a class="pic" href="/launch?thing=${encodeURIComponent(t.id)}" aria-label="Launch a coin paired to ${esc(t.name)}"><img src="${A.pic(t)}" alt="" width="170" height="170" loading="lazy" decoding="async"><b>${esc(t.name)}</b><small>${t.price != null ? `<em>${px(t.price)}</em> / ${esc(per(t))}` : '&nbsp;'}</small></a>`;
+    const tile = t => { const n = c.sol && c.sol.price && t.price ? c.sol.price / t.price : null;
+      return `<a class="pic" href="/launch?thing=${encodeURIComponent(t.id)}" aria-label="Launch a coin paired to ${esc(t.name)}"><span class="pin"><span class="pf"><img src="${A.pic(t)}" alt="" width="170" height="170" loading="lazy" decoding="async"><b>${esc(t.name)}</b><small>${t.price != null ? `<em>${px(t.price)}</em> / ${esc(per(t))}` : '&nbsp;'}</small></span>`
+        + `<span class="pb" aria-hidden="true">${ANYI.el(t, 44).outerHTML}<small>1 SOL =</small><b>${n ? A.qty(n) : '—'}</b><em>${esc(label(t))}</em><span class="go">Launch it <span class="ar">→</span></span></span></span></a>`; };
     const fill = (el, ids) => { const html = ids.map(id => c.by[id]).filter(Boolean).map(tile).join(''); el.innerHTML = html + html.replace(/<a class="pic"/g, '<a class="pic" aria-hidden="true" tabindex="-1"'); };
     fill(r1, ['nvda', 'bonk', 'jpy', 'eggs', 'tsla', 'btc', 'eur', 'gold', 'aapl', 'wif', 'gbp', 'coffee', 'spy', 'jup']);
     fill(r2, ['usd', 'eth', 'msft', 'gas', 'popcat', 'inr', 'amzn', 'house', 'pengu', 'chf', 'googl', 'bacon', 'meta', 'brl']); });
 
-  // ---------------------------------------------------------------- one SOL, everywhere: a dotted world (Natural Earth land, public domain)
-  // with each currency's real flag on its capital. SOL hops from flag to flag; where it lands, what one SOL buys there, at today's rate.
+  // ---------------------------------------------------------------- one SOL, everywhere: a dotted globe (Natural Earth land, public domain)
+  // with each currency's real flag on its capital. It turns to face each currency in turn while SOL flies a great-circle arc to it, and
+  // where SOL lands, a card shows what one SOL buys there at today's rate. Drag to spin it; point at a flag (or tap a chip) to go there.
   (() => { const cv = $('#wCv'); if (!cv) return; const call = $('#wCall'), lst = $('#wList');
     const COLS = 132, ROWS = 58, LAT0 = 83, LAT1 = -57, LAND = '00000001fffffff800000000040000000.0000001bffffffe003f000000f0000000.000007e7f8ffffe00100006003e000000.00000fe7f807ffe0000003007ff00e000.00000ff77e07ffc00000061fffffff800.03fffffbff83ff8000fe00fffffffffff.e7fffffff3e3fc0001ffbffffffffffff.67fffffff7c3f07803fffffffffffffff.07ffffff07c1e0000ffffffffffffffff.07ffffff07a040000fbfffffffffffef8.00c0ffff87e00000873ffffffffff81c0.02007ffff7f80001c7fffffffffff01c0.00001ffff7fc0003fffffffffffffe100.00001ffffffc0000fffffffffffffe000.00000fffffce0000fffffffffffffa000.00000ffffff000007ffbf7fffffffa000.00000fffff000003fff8f7fffffff6000.00000fffff000003e5fff7ffffffc4000.000007fffe000003c16ff3fffffc84000.000007fffc000001fc0ffffffffcfc000.000003fff8000001fe01fffffffc70000.000001fff0000003fffffffffffe00000.000000fe18000007fffffffffffe00000.000000fe0800000ffffffbfffffc00000.0000007c0000000ffffeff1ffffa00000.0000001c4c00000fffffff1fffe000000.0000001fc580000fffff7e0f8fa000000.00000007c000000ffffffc070fc200000.00000000f000001ffffff00703c200000.000000003180000fffffd80603c300000.000000001ff00007fffff803028100000.0000000007f80007fffff001020900000.0000000007fe00030ffff000070c00000.0000000007ff000007ffe000033c00000.000000000fff800007ffc000033a20000.000000000ffff00007ff800001be3e000.000000000ffff80003ff800000820fc00.0000000007fff80003ff8000007407000.0000000007fff80001ff8000000100800.0000000007fff00001ff8000000032000.0000000003fff00003ff98000000f2000.0000000001fff00003ff30000001ff001.0000000000fff00003fe30000007ff000.0000000000ffe00001fe3000000fff800.0000000000ff800001fe2000001fffc00.0000000000ff000001fc0000001fffc00.0000000000ff000000fc0000000fffc00.0000000001fe000000f80000000fffc00.0000000001fe000000f00000000e1fc00.0000000001f8000000000000000007800.0000000001f0000000000000000003002.0000000001e0000000000000000001004.0000000003c0000000000000000000018.0000000003c0000000000000000000018.0000000003c0000000000010000000000.000000000388000000000000000000000.000000000180000000000000000000000.000000000080000000000000000000000'.split('.').map(h => [...h].map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join('').slice(0, COLS));
+    const D = Math.PI / 180, V = (lat, lon) => [Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D), Math.cos(lat * D) * Math.cos(lon * D)];
+    const DOTS = []; LAND.forEach((row, r) => { for (let c = 0; c < COLS; c++) if (row[c] === '1') DOTS.push(V(LAT0 - (r + .5) * (LAT0 - LAT1) / ROWS, -180 + (c + .5) * 360 / COLS)); });
     const CAP = [['usd', 38.9, -77], ['cad', 45.4, -75.7], ['mxn', 19.4, -99.1], ['cop', 4.7, -74.1], ['pen', -12, -77], ['brl', -15.8, -47.9], ['clp', -33.4, -70.6], ['ars', -34.6, -58.4], ['isk', 64.1, -21.9], ['gbp', 51.5, -.1], ['eur', 50.1, 8.7], ['sek', 59.3, 18.1], ['pln', 52.2, 21], ['mad', 34, -6.8], ['ghs', 5.6, -.2], ['ngn', 9.1, 7.5], ['egp', 30, 31.2], ['try', 39.9, 32.9], ['kes', -1.3, 36.8], ['zar', -25.7, 28.2], ['sar', 24.7, 46.7], ['aed', 24.5, 54.4], ['pkr', 33.7, 73.1], ['inr', 28.6, 77.2], ['thb', 13.8, 100.5], ['vnd', 21, 105.8], ['sgd', 1.35, 103.8], ['idr', -6.2, 106.8], ['php', 14.6, 121], ['cny', 39.9, 116.4], ['krw', 37.6, 127], ['jpy', 35.7, 139.7], ['aud', -35.3, 149.1], ['nzd', -41.3, 174.8]];
-    let pts = [], cur = -1, from = -1, hopT = -9, pause = 0, order = [], oi = 0, dots = null, dk = '', ripple = -9;
-    const pos = (p, w, h) => [(p.lon + 180) / 360 * w, (LAT0 - p.lat) / (LAT0 - LAT1) * h];
+    let pts = [], cur = -1, from = -1, hopT = -9, hold = 0, still = 0, order = [], oi = 0, ripple = -9, rot = 0, tilt = .3, drag = null;
+    const spin = ([x, y, z]) => { const c = Math.cos(rot), s = Math.sin(rot), x1 = x * c + z * s, z1 = -x * s + z * c, ct = Math.cos(tilt), st = Math.sin(tilt); return [x1, y * ct - z1 * st, y * st + z1 * ct]; };
+    const slerp = (a, b, u) => { const d = Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])), om = Math.acos(d); if (om < 1e-4) return a; const sa = Math.sin((1 - u) * om) / Math.sin(om), sb = Math.sin(u * om) / Math.sin(om); return [a[0] * sa + b[0] * sb, a[1] * sa + b[1] * sb, a[2] * sa + b[2] * sb]; };
     const show = i => { const p = pts[i], c = catalog.last; if (!p || !c || !c.sol.price) return; const n = c.sol.price / p.t.price;
       call.innerHTML = `${ANYI.el(p.t, 30).outerHTML}<div><small>1 SOL =</small><b>${A.qty(n)} <em>${esc(p.t.unit)}</em></b><small>${esc(p.t.name)}</small></div>`; call.classList.add('on');
       $$('button', lst).forEach((b, j) => b.classList.toggle('on', j === i)); };
-    const go = (i, by) => { if (i === cur) return; from = cur; cur = i; hopT = performance.now() / 1000; if (by) pause = hopT + 7; call.classList.remove('on'); };
-    onCatalog(c => { if (!c || pts.length) return; pts = CAP.map(([id, lat, lon]) => ({ t: c.by[id], lat, lon })).filter(p => p.t && p.t.price);
+    // by: 'hover' (it's under the pointer: don't turn), 'pick' (a chip: turn to it); either way the tour waits a while
+    const go = (i, by) => { if (i === cur) return; from = cur; cur = i; hopT = performance.now() / 1000; if (by) hold = hopT + 7; if (by === 'hover') still = hopT + 7; call.classList.remove('on'); };
+    onCatalog(c => { if (!c || pts.length) return; pts = CAP.map(([id, lat, lon]) => ({ t: c.by[id], lat, lon, v: V(lat, lon) })).filter(p => p.t && p.t.price);
       if (!pts.length) { $('#world').classList.add('hide'); return; }
       lst.innerHTML = pts.map(p => `<button type="button">${ANYI.el(p.t, 20).outerHTML}${esc(p.t.unit)}</button>`).join('');
-      lst.onclick = e => { const b = e.target.closest('button'); if (b) go([...lst.children].indexOf(b), true); };
+      lst.onclick = e => { const b = e.target.closest('button'); if (b) { still = 0; go([...lst.children].indexOf(b), 'pick'); } };
       order = pts.map((_, i) => i).sort(() => Math.random() - .5); go(order[0]); });
-    cv.addEventListener('pointermove', e => { if (!pts.length) return; const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let best = -1, bd = 22;
-      pts.forEach((p, i) => { const [px, py] = pos(p, r.width, r.height), d = Math.hypot(px - mx, py - my); if (d < bd) { bd = d; best = i; } }); if (best >= 0) go(best, true); });
-    loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, sp = w / COLS;
-      // the land, drawn once per size into its own canvas
-      if (dk !== w + 'x' + h) { dk = w + 'x' + h; dots = []; const oc = document.createElement('canvas'), d = Math.min(2, devicePixelRatio || 1); oc.width = w * d; oc.height = h * d; const o = oc.getContext('2d'); o.scale(d, d); o.fillStyle = 'rgba(169,191,174,.2)';
-        LAND.forEach((row, r) => { for (let c = 0; c < COLS; c++) if (row[c] === '1') { const X = (c + .5) * sp, Y = (r + .5) * (h / ROWS); dots.push([X, Y]); o.beginPath(); o.arc(X, Y, Math.max(.9, sp * .24), 0, 7); o.fill(); } }); cv._land = oc; }
-      x.drawImage(cv._land, 0, 0, w, h);
-      if (!pts.length) return;
-      // every few seconds SOL moves on (unless someone is pointing at a flag)
-      if (t > pause && t - hopT > 3.2) { oi = (oi + 1) % order.length; go(order[oi]); }
-      const u = Math.min(1, (t - hopT) / .9), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, P = pts[cur], [cx, cy] = pos(P, w, h);
-      if (u >= 1 && !call.classList.contains('on')) { show(cur); ripple = t; const [lx, ly] = pos(P, w, h); call.style.left = Math.min(w - 10, Math.max(10, lx)) + 'px'; call.style.top = ly + 'px'; call.classList.toggle('lf', lx > w * .62); call.classList.toggle('dn', ly < h * .3); }
-      // the ripple: land dots near the flag light up in gold as a ring passes them
-      const rt = t - ripple; if (rt < 1.6) { const R = rt * sp * 16; x.fillStyle = GOLD; for (const [X, Y] of dots) { const dd = Math.abs(Math.hypot(X - cx, Y - cy) - R); if (dd < sp * 1.3) { x.globalAlpha = (1 - dd / (sp * 1.3)) * (1 - rt / 1.6) * .9; x.beginPath(); x.arc(X, Y, Math.max(1, sp * .3), 0, 7); x.fill(); } } x.globalAlpha = 1; }
-      // the flags
-      const fs = Math.max(13, Math.min(24, sp * 2.6));
-      pts.forEach((p, i) => { if (i === cur) return; const [px, py] = pos(p, w, h); x.globalAlpha = .9; ANYI.drawT(x, p.t, px, py, fs); x.globalAlpha = 1; });
-      const pop = u >= 1 ? 1 + .35 * Math.max(0, 1 - (t - hopT - .9) * 3) : 1; x.save(); x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, fs * .62 * pop, 0, 7); x.stroke(); x.restore(); ANYI.drawT(x, P.t, cx, cy, fs * 1.45 * pop);
-      // SOL on its way: an arc from the last flag to this one
-      if (from >= 0 && u < 1) { const [ax, ay] = pos(pts[from], w, h), mxx = (ax + cx) / 2, myy = Math.min(ay, cy) - Math.hypot(cx - ax, cy - ay) * .28, qx = (1 - e) * (1 - e) * ax + 2 * (1 - e) * e * mxx + e * e * cx, qy = (1 - e) * (1 - e) * ay + 2 * (1 - e) * e * myy + e * e * cy;
-        x.save(); x.strokeStyle = 'rgba(227,192,106,.5)'; x.setLineDash([3, 5]); x.lineWidth = 1.2; x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(mxx, myy, cx, cy); x.stroke(); x.restore(); ANYI.drawT(x, SOLT, qx, qy, fs * 1.2); } }); })();
+    // where things are on screen (kept from the last frame, for the pointer)
+    let geo = { cx: 0, cy: 0, R: 1 }; const at = v => { const q = spin(v); return [geo.cx + q[0] * geo.R, geo.cy - q[1] * geo.R, q[2]]; };
+    cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, rot, tilt, moved: false }; try { cv.setPointerCapture(e.pointerId); } catch (er) { } });
+    cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true; rot = drag.rot + dx * .007; tilt = Math.max(-.9, Math.min(.9, drag.tilt + dy * .005)); hold = still = performance.now() / 1000 + 6; return; }
+      if (!pts.length || e.pointerType === 'touch') return; let best = -1, bd = 20; pts.forEach((p, i) => { const [px, py, z] = at(p.v); const d = Math.hypot(px - mx, py - my); if (z > .15 && d < bd) { bd = d; best = i; } }); if (best >= 0) go(best, 'hover'); });
+    const up = e => { if (!drag) return; if (!drag.moved && pts.length) { const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let best = -1, bd = 26; pts.forEach((p, i) => { const [px, py, z] = at(p.v); const d = Math.hypot(px - mx, py - my); if (z > .15 && d < bd) { bd = d; best = i; } }); if (best >= 0) go(best, 'hover'); } drag = null; };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', () => { drag = null; });
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, R = Math.min(w * .46, h * .46), cx = w / 2, cy = h / 2; geo = { cx, cy, R };
+      if (pts.length && t > hold && t - hopT > 3.4) { oi = (oi + 1) % order.length; go(order[oi]); }
+      const P = pts[cur];
+      // turn to face the currency SOL is flying to (shortest way round), unless someone is holding the globe
+      if (P && !drag && t >= still) { const tr = -P.lon * D, d = ((tr - rot + Math.PI * 3) % (Math.PI * 2)) - Math.PI; rot += d * Math.min(1, dt * 2.4); tilt += (Math.max(-.5, Math.min(.75, P.lat * D * .75)) - tilt) * Math.min(1, dt * 2.4); }
+      else if (!drag && !P) rot += dt * .15;
+      // the sphere's edge, then the land: the far side faint, the near side brighter toward the middle
+      x.strokeStyle = 'rgba(242,241,236,.09)'; x.lineWidth = 1; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+      const dr = Math.max(.7, R * .0072), rt = t - ripple, rr = rt * .95, cv0 = P ? P.v : null;
+      for (const d of DOTS) { const q = spin(d); if (q[2] < 0) { if (q[2] > -.35) { x.globalAlpha = .035; x.fillStyle = '#a9bfae'; x.fillRect(cx + q[0] * R - .5, cy - q[1] * R - .5, 1, 1); } continue; }
+        let gold = 0; if (cv0 && rt < 1.6) { const ang = Math.acos(Math.max(-1, Math.min(1, d[0] * cv0[0] + d[1] * cv0[1] + d[2] * cv0[2]))), dd = Math.abs(ang - rr); if (dd < .06) gold = (1 - dd / .06) * (1 - rt / 1.6); }
+        x.globalAlpha = gold > .05 ? gold : .1 + .34 * q[2]; x.fillStyle = gold > .05 ? GOLD : '#a9bfae'; x.beginPath(); x.arc(cx + q[0] * R, cy - q[1] * R, dr * (.7 + .5 * q[2]) * (gold > .05 ? 1.4 : 1), 0, 7); x.fill(); }
+      x.globalAlpha = 1; if (!pts.length) return;
+      const u = Math.min(1, (t - hopT) / 1.1), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+      if (u >= 1 && !call.classList.contains('on') && P) { show(cur); ripple = t; }
+      // the flags on the near side, smaller toward the edge
+      const fs = Math.max(14, Math.min(26, R * .085));
+      pts.forEach((p, i) => { if (i === cur) return; const [px, py, z] = at(p.v); if (z < .12) return; x.globalAlpha = Math.min(1, (z - .12) * 3); ANYI.drawT(x, p.t, px, py, fs * (.7 + .3 * z)); }); x.globalAlpha = 1;
+      if (P) { const [px, py, z] = at(P.v); if (z > 0) { const pop = u >= 1 ? 1 + .35 * Math.max(0, 1 - (t - hopT - 1.1) * 3) : 1; x.save(); x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(px, py, fs * .65 * pop, 0, 7); x.stroke(); x.restore(); ANYI.drawT(x, P.t, px, py, fs * 1.5 * pop);
+          if (u >= 1) { call.style.left = Math.min(w - 10, Math.max(10, px)) + 'px'; call.style.top = py + 'px'; call.classList.toggle('lf', px > w * .6); call.classList.toggle('dn', py < h * .32); } } }
+      // SOL in flight: a great-circle arc lifted off the surface
+      if (from >= 0 && u < 1 && P) { const a = pts[from].v, b = P.v; x.save(); x.strokeStyle = 'rgba(227,192,106,.55)'; x.setLineDash([2, 5]); x.lineWidth = 1.3; x.beginPath(); let started = false;
+        for (let k = 0; k <= 32; k++) { const q = slerp(a, b, k / 32), lift = 1 + .22 * Math.sin(Math.PI * k / 32), sq = spin(q); if (sq[2] < -.05) { started = false; continue; } const X = cx + sq[0] * R * lift, Y = cy - sq[1] * R * lift; started ? x.lineTo(X, Y) : x.moveTo(X, Y); started = true; } x.stroke(); x.restore();
+        const q = slerp(a, b, e), lift = 1 + .22 * Math.sin(Math.PI * e), sq = spin(q); if (sq[2] > -.1) ANYI.drawT(x, SOLT, cx + sq[0] * R * lift, cy - sq[1] * R * lift, fs * 1.25); } }); })();
 
   // ---------------------------------------------------------------- the close: a case opening. A strip of real things spins past a marker,
   // slows down and stops on one; that one is the coin you'd get, with its picture and what one SOL buys of it right now.
@@ -516,6 +534,24 @@
         if (d.vx || d.v < 0 || d.v > 90) { d.v += 520 * dt; d.vx *= Math.pow(.6, dt); d.x += d.vx * dt; if (d.v > 80 && Math.abs(d.vx) < 20) { d.vx = 0; d.v = Math.max(80, d.v * Math.pow(.2, dt)); } }
         const dx = d.x - px, dy = d.y - py, dd = Math.hypot(dx, dy); if (dd < 130 && dd > 1) { const f = (1 - dd / 130) * 900 * dt; d.x += dx / dd * f; d.y += dy / dd * f * .6; d.vr += (dx > 0 ? 1 : -1) * dt * 3; }
         d.y += d.v * dt; d.r += d.vr * dt; x.globalAlpha = d.a; if (d.t && d.t.logo) ANYI.drawT(x, d.t, d.x, d.y, d.s, { rot: d.r * .15 }); else ANYI.draw(x, d.k, d.x, d.y, d.s, { rot: d.r }); } x.globalAlpha = 1; }); })();
+
+  // ---------------------------------------------------------------- the closing question's letters shy away from the pointer; click the
+  // question and they scatter like things out of the box, then fly home
+  (() => { if (RM || !matchMedia('(hover: hover)').matches) return; const h = $('.close h2'), sec = $('#close'); if (!h || !sec) return; let L = [], home = [], st = [], px = -1e4, py = -1e4, raf = 0, boom = 0, origin = null;
+    const split = () => { if (L.length) return; $$('.w > i', h).forEach(i => { const txt = i.textContent; i.textContent = ''; for (const ch of txt) { const b = document.createElement('b'); b.className = 'ch'; b.textContent = ch; i.append(b); } }); L = $$('.ch', h); st = L.map(() => ({ x: 0, y: 0, vx: 0, vy: 0, r: 0, vr: 0 })); h.classList.add('lets'); };
+    const measure = () => { origin = L[0] && L[0].offsetParent; home = L.map(b => [b.offsetLeft + b.offsetWidth / 2, b.offsetTop + b.offsetHeight / 2]); };
+    const frame = T => { raf = 0; if (!L.length) return; const now = T / 1000, o = origin ? origin.getBoundingClientRect() : { left: 0, top: 0 }, mx = px - o.left, my = py - o.top, inBoom = now < boom; let live = inBoom;
+      L.forEach((b, i) => { const s = st[i];
+        if (inBoom) { s.vy += 1500 * (1 / 60); s.x += s.vx / 60; s.y += s.vy / 60; s.r += s.vr / 60; if (s.y > 260) { s.y = 260; s.vy *= -.35; s.vx *= .8; } }
+        else { const dx = home[i][0] + s.x - mx, dy = home[i][1] + s.y - my, d = Math.hypot(dx, dy); let tx = 0, ty = 0; if (d < 150 && d > .1) { const f = Math.pow(1 - d / 150, 2) * 34; tx = dx / d * f; ty = dy / d * f; }
+          s.x += (tx - s.x) * .16; s.y += (ty - s.y) * .16; s.r += (0 - s.r) * .16; if (Math.abs(s.x - tx) > .2 || Math.abs(s.y - ty) > .2 || Math.abs(s.r) > .2) live = true; }
+        b.style.transform = Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.r) < .1 ? '' : `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) rotate(${s.r.toFixed(1)}deg)`; });
+      if (live || px > -1e3) raf = requestAnimationFrame(frame); };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
+    sec.addEventListener('pointermove', e => { if (!h.classList.contains('wv')) return; split(); if (!home.length) measure(); px = e.clientX; py = e.clientY; kick(); }, { passive: true });
+    sec.addEventListener('pointerleave', () => { px = py = -1e4; kick(); });
+    addEventListener('resize', () => { if (L.length) measure(); });
+    h.addEventListener('click', () => { if (!h.classList.contains('wv')) return; split(); measure(); boom = performance.now() / 1000 + 1.5; st.forEach(s => { s.vx = (Math.random() - .5) * 900; s.vy = -350 - Math.random() * 650; s.vr = (Math.random() - .5) * 900; }); kick(); }); })();
 
   // ---------------------------------------------------------------- fast scrolling bends the moving rows a little, then they spring back
   (() => { if (RM) return; const els = $$('.prow, .tick, .kin'); if (!els.length) return; let last = scrollY, v = 0, raf = 0;
