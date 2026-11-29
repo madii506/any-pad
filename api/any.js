@@ -123,6 +123,7 @@ async function jupPrices(mints) {
   if (got) jupCache = { t: Date.now(), v }; return v;
 }
 const SRC = { fx: 'open.er-api.com (daily)', bls: 'US Bureau of Labor Statistics, US city average (monthly)', blsf: 'US Bureau of Labor Statistics via FRED, US city average (monthly)', jup: 'Jupiter (live)', xs: 'xStocks share price via Jupiter (live)' };
+const JI = u => typeof u === 'string' && u.startsWith('https://static.datapi.jup.ag/') ? u : null;   // Jupiter's own icon copies: sharp and quick
 const symOk = (want, got) => !want || !got || String(got || '').replace(/^\$/, '').toUpperCase() === String(want).replace(/^\$/, '').toUpperCase();
 let catCache = null;
 async function catalog() {
@@ -140,11 +141,11 @@ async function catalog() {
     const mint = t.src.mint || (sy[t.id] && sy[t.id].mint);
     if (mint) { const j = jp[mint], good = j && symOk(t.src.check, j.symbol); let p = good && j.price != null ? j.price : null; o.src = SRC.jup; o.asOf = Date.now();
       if (t.src.xs && j) { if (j.stock && j.stock.price != null) { p = j.stock.price; o.src = SRC.xs; o.asOf = j.stock.at || Date.now(); } else if ((j.liquidity || 0) < THIN) { p = null; o.thin = true; } }
-      o.price = p != null ? p * (t.src.per || 1) : null; o.logo = t.logo || (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good && !(t.src.xs && (j.liquidity || 0) < THIN) ? j.change : null; o.link = 'https://solscan.io/token/' + mint; o.mint = mint; o.per = t.src.per || 1; if (t.src.xs) o.xs = true; }
+      o.price = p != null ? p * (t.src.per || 1) : null; o.logo = ((t.cat === 'crypto' || t.cat === 'memes') && good && JI(j.icon)) || t.logo || (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good && !(t.src.xs && (j.liquidity || 0) < THIN) ? j.change : null; o.link = 'https://solscan.io/token/' + mint; o.mint = mint; o.per = t.src.per || 1; if (t.src.xs) o.xs = true; }
     if (t.held) { const hm = t.held.mint || t.src.mint || (sy[t.id] && sy[t.id].mint); if (hm) o.held = { symbol: t.held.symbol, mint: hm, decimals: t.held.decimals || (jp[hm] && jp[hm].decimals) || (sy[t.id] && sy[t.id].decimals) || 6, issuer: t.held.issuer || null, per: t.src.per || 1 }; }
     return o; });
   const sol = jp[WSOL.toBase58()] || {};
-  const v = { at: Date.now(), sol: { price: sol.price ?? null, change: sol.change ?? null }, count: things.length, things };
+  const v = { at: Date.now(), sol: { price: sol.price ?? null, change: sol.change ?? null, logo: JI(sol.icon) || 'https://img-v1.raydium.io/icon/' + WSOL.toBase58() + '.png' }, count: things.length, things };
   catCache = { t: Date.now(), v }; return v;
 }
 // a thing's price over the last six years, for its chart: FRED's copy of the BLS, EIA, IMF and Census series. Tokens and currencies keep no history here.
@@ -247,11 +248,12 @@ async function buildLaunch(req) {
   const r = await finish(transactions, wallet, [mint], extra => tagIx(wallet, extra ? mint.publicKey : null), !!b.simulate);
   return { mint: mint.publicKey.toBase58(), pool: extInfo?.address?.poolId?.toBase58() || R.getPdaLaunchpadPoolId(PROGRAM, mint.publicKey, WSOL).publicKey.toBase58(), uri: metaUri, thing: thing.id, ...r };
 }
+const picOf = (t, id) => (t ? t.logo && ['stocks', 'crypto', 'memes'].includes(t.cat) : /^m-[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(id)) ? '/api/pic?id=' + (t ? t.id : id) : '/img/p/' + (t ? t.id : 'coins') + '.png';
 // the token's metadata: the pairing lives in the link, so anyone can read a coin's thing from the chain
 function tokenMeta(req, q) {
   const name = clean(q.get('n'), 32), symbol = clean(q.get('s'), 10), id = String(q.get('p') || ''), i = String(q.get('i') || 'n'), t = BY[id];
   const kk = clean(q.get('k') || '', 12).replace(/[^A-Za-z0-9]/g, ''), what = t ? t.name : id.startsWith('m-') ? (kk ? '$' + kk : 'the token ' + id.slice(2, 8) + '…') : 'something';
-  const image = i[0] === 'u' ? unb64u(i.slice(1)) : host(req) + '/img/p/' + (t ? t.id : 'coins') + '.png';
+  const image = i[0] === 'u' ? unb64u(i.slice(1)) : host(req) + picOf(t, id);
   return { name, symbol, image, description: `Paired to ${what} on ANY. 1% of every trade of $${symbol} on its bonding curve stacks ${what}’s pile.`, external_url: host(req), attributes: [{ trait_type: 'Paired to', value: t ? t.name : id }, { trait_type: 'Counted in', value: t ? (t.label || t.unit) : 'tokens' }], createdOn: host(req) };
 }
 const thingIdOf = url => { try { return new URL(url).searchParams.get('p') || ''; } catch { return ''; } };
