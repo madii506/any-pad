@@ -33,5 +33,5 @@ Every transaction is built by the API and signed in the visitor's own wallet.
 
 - Never paste a private key or seed phrase anywhere. Everything is signed in the wallet.
 - Prices: Jupiter (tokens, live), open.er-api.com (currencies, daily), US Bureau of Labor Statistics (groceries and pump prices, monthly), FRED (EIA daily energy spot prices, IMF monthly commodity prices, Census house prices and incomes). No keys needed.
-- Each coin's default picture is `img/p/<thing>.png`. Coins paired to a pasted token use `img/p/coins.png`.
+- Each coin's default picture is the ANY box with its thing inside. For a token or a stock, `api/pic.js` draws it with the thing's real logo (Jupiter's copy for tokens, xStocks for stocks) and Vercel caches it; everything else uses `img/p/<thing>.png`, with currencies shown by their flag. No coin or currency is ever drawn as a made-up symbol.
 - Local screenshots used sample prices because the build machine can't reach the price APIs. The live site reads real ones.
