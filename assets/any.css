@@ -672,3 +672,53 @@ textarea.inp { height: 90px; padding: 14px 16px; resize: vertical; }
 .mv.fu .mp { animation: fu 1.6s ease-out; } .mv.fd .mp { animation: fd 1.6s ease-out; }
 @media (max-width: 760px) { .mvcols { grid-template-columns: 1fr; } .mv { grid-template-columns: 30px minmax(0, 1fr) auto; } .mv .mp { display: none; } }
 @media (prefers-reduced-motion: reduce) { .mv, .mv .mb { animation: none; } }
+
+/* ---------------------------------------------------------------- polish 1: headings, bands, footnotes, the picture wall, phone taps */
+/* a heading is ink and only its second half is sage (the word-by-word reveal wraps every word in its own span) */
+.sec h2 .w, .h2 .w, .close h2 .w { color: inherit; }
+/* every other section sits on a dim band, edge to edge, between two hairlines */
+.sec.band { padding-bottom: 104px; isolation: isolate; }
+.sec.band::before { content: ''; position: absolute; top: 0; bottom: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); z-index: -1; background: #131915; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); pointer-events: none; }
+.sec.band + .sec { padding-top: 104px; }
+/* footnotes: one hairline row, no boxes */
+.gk { gap: 0; margin-top: 32px; background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; overflow: visible; }
+.gk > div { background: none; padding: 20px 28px 0 0; }
+.gk > div + div { padding-left: 28px; border-left: 1px solid var(--line); }
+.gk > div:hover { background: none; }
+.gk b { font-size: 14.5px; } .gk p { font-size: 13.5px; }
+@media (max-width: 860px) { .gk > div, .gk > div + div { padding: 16px 0 0; border-left: 0; } .gk > div + div { margin-top: 16px; border-top: 1px solid var(--line); } }
+/* the picture wall: every coin's default picture, two rows running opposite ways, edge to edge */
+.pwall { display: grid; gap: 14px; margin: 4px calc(50% - 50vw) 0; }
+.prow { overflow: hidden; }
+.prow .run { display: flex; gap: 14px; width: max-content; padding: 8px 7px; animation: run 90s linear infinite; }
+.prow.r2 .run { animation-direction: reverse; animation-duration: 104s; }
+.pwall:hover .run, html.intro-on .prow .run { animation-play-state: paused; }
+.pic { flex: none; width: 196px; display: grid; gap: 4px; padding: 12px 12px 14px; border-radius: 20px; background: var(--card); border: 1px solid var(--line); transition: transform .4s var(--spring), border-color .2s, background .2s; }
+.pic img { width: 170px; height: 170px; border-radius: 13px; display: block; margin-bottom: 8px; background: var(--well); transition: transform .4s var(--spring); }
+.pic b { font: 600 14.5px var(--disp); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pic small em { font-style: normal; color: var(--sage); }
+.pic:hover { transform: translateY(-6px) rotate(-1.2deg); border-color: var(--gold2); background: var(--card2); }
+.pic:hover img { transform: scale(1.04); }
+@media (max-width: 640px) { .pic { width: 152px; padding: 10px 10px 12px; } .pic img { width: 130px; height: 130px; } }
+@media (prefers-reduced-motion: reduce) { .prow .run { animation: none; } .prow { overflow-x: auto; } }
+/* phones: every tap target at least 44px */
+@media (max-width: 640px) {
+  .nav .brand { min-height: 44px; } .nav .kbtn, .nav .menu { min-width: 44px; min-height: 44px; justify-content: center; } .nav .btn.sm { height: 44px; }
+  .try button { height: 44px; padding: 0 14px 0 8px; }
+  .btn.sm { height: 44px; } .seg button, .mpick button { height: 44px; } .rng { height: 44px; }
+  .faq details { padding: 8px 2px; } .faq summary { min-height: 44px; align-items: center; }
+}
+/* over the years: everyday prices since 2020, one sparkline each, from the public series */
+.years { margin: 0 0 22px; padding: 18px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); }
+.years.hide { display: none; }
+.ygrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.yr { display: grid; gap: 8px; padding: 14px 14px 12px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); transition: transform .35s var(--spring), border-color .2s; min-width: 0; }
+.yr:hover { transform: translateY(-3px); border-color: var(--line2); }
+.yr .yt { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.yr .yt b { flex: 1; min-width: 0; font: 600 14.5px var(--disp); letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yr .yt em { font: 600 12.5px var(--mono); font-style: normal; } .yr .yt em.up { color: var(--up); } .yr .yt em.dn { color: var(--dn); }
+.yr canvas { display: block; width: 100%; height: 58px; }
+.yr small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .yr small b { color: var(--ink); font-weight: 600; }
+.ygrid .sk { height: 128px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); }
+@media (max-width: 900px) { .ygrid { grid-template-columns: 1fr 1fr; } }

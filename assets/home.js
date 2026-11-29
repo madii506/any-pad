@@ -25,14 +25,14 @@
   (() => { const cv = $('#heroCv'); if (!cv) return;
     const KEYS = ['gold', 'egg', 'coffee', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange'];
     const PAIRS = ['eggs', 'gold', 'tsla', 'jpy', 'bonk', 'coffee', 'wti', 'btc', 'nvda', 'house', 'eur', 'bananas', 'aapl', 'wif'];
-    let flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false, burstN = 0, labels = [], pi = 0, pairAt = -9, cur = null, candles = [], tCandle = 0, drips = [], lvl = .5, flash = 0;
+    let kick = 0, flying = [], pile = [], tSpawn = 0, mx = 0, my = 0, started = false, burstN = 0, labels = [], pi = 0, pairAt = -9, cur = null, candles = [], tCandle = 0, drips = [], lvl = .5, flash = 0;
     cv.style.cursor = 'pointer';
     const pairs = () => { const c = catalog.last; return c ? PAIRS.map(id => c.by[id]).filter(t => t && t.price != null) : []; };
     cv.addEventListener('pointerdown', () => { burstN = 6; const c = catalog.last; if (!c || !c.sol.price || !cur) return; if (!window.ANYVIDEO) labels.push({ text: `1 SOL = ${A.qty(c.sol.price / cur.price)} ${A.label(cur)}`, age: 0 }); });
     cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; });
     cv.addEventListener('pointerleave', () => { mx = my = 0; });
     after(() => { started = true; });
-    const spawn = (mouth, S, wide) => { const own = cur && Math.random() < .72, side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (wide ? .12 + Math.random() * .7 : .25 + Math.random() * .55), sp = S * (wide ? 40 + Math.random() * 22 : 34 + Math.random() * 16);
+    const spawn = (mouth, S, wide) => { kick = Math.min(1.6, kick + (wide ? .55 : .5)); const own = cur && Math.random() < .72, side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (wide ? .12 + Math.random() * .7 : .25 + Math.random() * .55), sp = S * (wide ? 40 + Math.random() * 22 : 34 + Math.random() * 16);
       flying.push({ th: own ? cur : null, k: own ? null : KEYS[(Math.random() * KEYS.length) | 0], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.25, r: 0, vr: (Math.random() - .5) * 5, s: S * (7 + Math.random() * 3) }); };
     const drawIt = (x, f) => f.th ? ANYI.drawT(x, f.th, f.x, f.y, f.s, { rot: f.r }) : ANYI.draw(x, f.k, f.x, f.y, f.s, { rot: f.r });
     const rr = (x, X, Y, W, H, R) => { x.beginPath(); x.roundRect(X, Y, W, H, R); };
@@ -40,7 +40,7 @@
       const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000;
       // the pair: a new thing every 3.4 seconds
       const P0 = pairs(); if (P0.length && (!cur || t - pairAt > 3.4)) { cur = P0[pi++ % P0.length]; pairAt = t; }
-      const S = Math.min(w * .9, h * .95) / 100, k = .866, ox = w * .5 + mx * -14, oy = h * .54 + my * -10;
+      const S = Math.min(w * .92, h * .95) / 88, k = .866, ox = w * .5 + mx * -14, oy = h * .57 + my * -10; kick *= Math.exp(-dt * 6); const kk = Math.sin(Math.min(1, kick) * Math.PI / 2) * 2.4;
       const B = 26, Hb = 21, P = (a, b, c) => [ox + (a - b) * k * S, oy + (a + b) * .5 * S - c * S];
       const floorY = P(B, B, 0)[1], boxTop = oy - (Hb + 10) * S, mouth = P(B / 2, B / 2, Hb);
       x.strokeStyle = INK; x.lineWidth = 1.6; x.lineJoin = 'round'; x.lineCap = 'round';
@@ -55,7 +55,7 @@
         candles.forEach((c, i) => { const cx = cR - (candles.length - 1 - i) * cw - cw / 2 + cw - slide, g = ease((t - c.born) / .25); if (cx < cL) return; const ya = Y(c.o), yb = Y(c.o + (c.c - c.o) * g), col = c.c >= c.o ? '#5fd38d' : '#ef6f6f';
           x.save(); x.globalAlpha = Math.min(1, (cx - cL) / 30); x.strokeStyle = 'rgba(242,241,236,.45)'; x.lineWidth = 1; x.beginPath(); x.moveTo(cx, Y(c.hi)); x.lineTo(cx, Y(c.lo)); x.stroke(); x.fillStyle = col; x.fillRect(cx - 3.5, Math.min(ya, yb), 7, Math.max(2, Math.abs(yb - ya))); x.restore(); }); }
       // ---- the box: sage flaps, a dark mouth
-      const back = [[P(0, 0, Hb), P(0, B, Hb), P(-4, B, Hb + 10), P(-4, 0, Hb + 10)], [P(0, 0, Hb), P(B, 0, Hb), P(B, -4, Hb + 10), P(0, -4, Hb + 10)]];
+      const back = [[P(0, 0, Hb), P(0, B, Hb), P(-4 - kk, B, Hb + 10 + kk), P(-4 - kk, 0, Hb + 10 + kk)], [P(0, 0, Hb), P(B, 0, Hb), P(B, -4 - kk, Hb + 10 + kk), P(0, -4 - kk, Hb + 10 + kk)]];
       x.save(); x.strokeStyle = BG; x.lineWidth = 2;
       back.forEach((q, j) => { x.fillStyle = j ? '#b9cbbd' : '#8fa595'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
       x.fillStyle = '#070908'; x.beginPath(); [P(0, 0, Hb), P(B, 0, Hb), P(B, B, Hb), P(0, B, Hb)].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); x.restore();
@@ -77,7 +77,7 @@
       const fr = [[P(0, B, Hb), P(B, B, Hb), P(B, B, 0), P(0, B, 0)], [P(B, B, Hb), P(B, 0, Hb), P(B, 0, 0), P(B, B, 0)]];
       x.save(); x.strokeStyle = BG; x.lineWidth = 2;
       fr.forEach((q, j) => { x.fillStyle = j ? '#a9bfae' : '#f2f1ec'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
-      const fl = [[P(0, B, Hb), P(B, B, Hb), P(B, B + 6, Hb + 1), P(0, B + 6, Hb + 1)], [P(B, 0, Hb), P(B, B, Hb), P(B + 6, B, Hb + 1), P(B + 6, 0, Hb + 1)]];
+      const fl = [[P(0, B, Hb), P(B, B, Hb), P(B, B + 6 + kk * .6, Hb + 1 + kk * .8), P(0, B + 6 + kk * .6, Hb + 1 + kk * .8)], [P(B, 0, Hb), P(B, B, Hb), P(B + 6 + kk * .6, B, Hb + 1 + kk * .8), P(B + 6 + kk * .6, 0, Hb + 1 + kk * .8)]];
       fl.forEach((q, j) => { x.fillStyle = j ? '#8fa595' : '#dcdad1'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
       const s0 = P(B * .5, B, Hb * .45); x.translate(...s0); x.transform(k, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * 4, 2.6, BG); x.restore();
       for (const f of flying) drawIt(x, f);
@@ -98,6 +98,14 @@
       for (const l of labels) { const a = Math.min(1, l.age * 4) * (1 - Math.max(0, l.age - 1.8) / .6), yy = mouth[1] - S * 22 - l.age * S * 7; x.save(); x.globalAlpha = Math.max(0, a); x.font = '600 13px JB'; const tw = x.measureText(l.text).width, lx = Math.min(w - tw / 2 - 16, Math.max(tw / 2 + 16, mouth[0]));
         x.fillStyle = GOLD; x.beginPath(); x.roundRect(lx - tw / 2 - 13, yy - 16, tw + 26, 31, 16); x.fill(); x.fillStyle = BG; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(l.text, lx, yy + 4.5); x.restore(); }
     }); })();
+
+  // ---------------------------------------------------------------- the picture wall: the default picture a coin gets (the box with the
+  // real logo or flag of its thing), two rows running opposite ways. A tile opens the launcher with that thing already picked.
+  onCatalog(c => { if (!c) return; const r1 = $('#pr1 .run'), r2 = $('#pr2 .run'); if (!r1 || r1.dataset.on) return; r1.dataset.on = 1;
+    const tile = t => `<a class="pic" href="/launch?thing=${encodeURIComponent(t.id)}" aria-label="Launch a coin paired to ${esc(t.name)}"><img src="${A.pic(t)}" alt="" width="170" height="170" loading="lazy" decoding="async"><b>${esc(t.name)}</b><small>${t.price != null ? `<em>${px(t.price)}</em> / ${esc(per(t))}` : '&nbsp;'}</small></a>`;
+    const fill = (el, ids) => { const html = ids.map(id => c.by[id]).filter(Boolean).map(tile).join(''); el.innerHTML = html + html.replace(/<a class="pic"/g, '<a class="pic" aria-hidden="true" tabindex="-1"'); };
+    fill(r1, ['nvda', 'bonk', 'jpy', 'eggs', 'tsla', 'btc', 'eur', 'gold', 'aapl', 'wif', 'gbp', 'coffee', 'spy', 'jup']);
+    fill(r2, ['usd', 'eth', 'msft', 'gas', 'popcat', 'inr', 'amzn', 'house', 'pengu', 'chf', 'googl', 'bacon', 'meta', 'brl']); });
 
   // ---------------------------------------------------------------- tickers: everything with its live price
   onCatalog(c => { if (!c) return; const row = (el, list) => { const html = list.filter(t => t.price != null).map(t => `<a class="it" href="/thing?id=${t.id}">${ANYI.el(t, 22).outerHTML}<b>${esc(t.name)}</b><em>${px(t.price)}</em><span>/ ${esc(per(t))}</span></a>`).join(''); el.innerHTML = html + html; };
@@ -217,6 +225,27 @@
       if (!RM) { let hover = false, pos = 0; row.addEventListener('pointerenter', () => hover = true); row.addEventListener('pointerleave', () => hover = false); row.addEventListener('touchstart', () => hover = true, { passive: true });
         const dir = groups.indexOf(g) % 2 ? -1 : 1; let lastT = 0; const go = T => { const dt = lastT ? Math.min(.05, (T - lastT) / 1000) : 0; lastT = T; if (!hover && !document.hidden && !document.documentElement.classList.contains('intro-on')) { pos += dt * 22 * dir; const half = row.scrollWidth / 2; if (pos > half) pos -= half; if (pos < 0) pos += half; row.scrollLeft = pos; } else pos = row.scrollLeft; requestAnimationFrame(go); };
         if (dir < 0) pos = row.scrollWidth / 4; requestAnimationFrame(go); } } });
+
+  // ---------------------------------------------------------------- over the years: what everyday things cost since 2020, each from the
+  // public series behind it (BLS, Census and FRED). Loaded when the catalog comes near, drawn once with the line running in.
+  (() => { const grid = $('#yGrid'); if (!grid) return; const IDS = ['eggs', 'gas', 'beef', 'coffee', 'power', 'bread', 'house', 'work'];
+    grid.innerHTML = IDS.map(() => '<div class="sk"></div>').join('');
+    const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { io.disconnect(); load(); } }, { rootMargin: '500px' }); io.observe(grid);
+    async function load() { const c = await catalog().catch(() => null); if (!c) { $('#years').classList.add('hide'); return; }
+      const rows = (await Promise.all(IDS.map(id => api('series', '&id=' + id).then(s => ({ t: c.by[id], p: s.points || [] })).catch(() => null)))).filter(r => r && r.t && r.p.length > 3);
+      if (!rows.length) { $('#years').classList.add('hide'); return; }
+      grid.innerHTML = rows.map(({ t, p }) => { const a = p[0][1], b = p[p.length - 1][1], ch = (b / a - 1) * 100;
+        return `<a class="yr" href="/thing?id=${t.id}"><div class="yt">${ANYI.el(t, 22).outerHTML}<b>${esc(t.name)}</b><em class="${ch >= 0 ? 'up' : 'dn'}">${ch >= 0 ? '+' : ''}${ch.toFixed(Math.abs(ch) < 10 ? 1 : 0)}%</em></div><canvas data-id="${t.id}" aria-hidden="true"></canvas><small>${px(a)} → <b>${px(b)}</b> / ${esc(per(t))}</small></a>`; }).join('');
+      const y0 = Math.min(...rows.map(r => +String(r.p[0][0]).slice(0, 4))); if (y0) $('#yChip').innerHTML = `<i class="d"></i>Since ${y0}`;
+      rows.forEach(({ t, p }) => spark($(`canvas[data-id="${t.id}"]`, grid), p.map(q => q[1]))); }
+    function spark(cv, v) { const lo = Math.min(...v), hi = Math.max(...v); let k = RM ? 1 : 0;
+      const step = () => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const n = Math.max(2, Math.ceil(v.length * k)), X = i => 3 + i / (v.length - 1) * (w - 10), Y = q => h - 5 - (q - lo) / ((hi - lo) || 1) * (h - 12);
+        const path = () => { x.beginPath(); for (let i = 0; i < n; i++) i ? x.lineTo(X(i), Y(v[i])) : x.moveTo(X(i), Y(v[i])); };
+        path(); x.lineTo(X(n - 1), h); x.lineTo(X(0), h); x.closePath(); x.fillStyle = 'rgba(227,192,106,.07)'; x.fill();
+        path(); x.strokeStyle = INK; x.lineWidth = 1.6; x.lineJoin = 'round'; x.stroke();
+        x.fillStyle = GOLD; x.beginPath(); x.arc(X(n - 1), Y(v[n - 1]), 3.2, 0, 7); x.fill();
+        if (k < 1) { k = Math.min(1, k + .025); requestAnimationFrame(step); } };
+      step(); addEventListener('resize', () => { k = 1; step(); }); } })();
 
   // ---------------------------------------------------------------- moving today: the biggest 24h moves on the shelves (tokens and stocks), live
   (() => { const up = $('#mvUp'), dn = $('#mvDn'); if (!up) return; let prev = {};
