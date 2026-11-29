@@ -57,7 +57,7 @@
     loop(cv, (T, dt) => {
       const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000;
       // the pair: a new thing every 3.4 seconds
-      const P0 = pairs(); if (P0.length && (!cur || t - pairAt > 3.4)) { cur = P0[pi++ % P0.length]; pairAt = t; }
+      const P0 = pairs(); if (P0.length && (!cur || (t - pairAt > 3.4 && !hold && shake < .05))) { cur = P0[pi++ % P0.length]; pairAt = t; }
       if (hold) charge = clamp((performance.now() - hold.t0 - 260) / 1500); shake = Math.max(0, shake - dt * 1.5);
       const S = Math.min(w * .92, h * .95) / 88, jit = S * (charge * .6 + shake * 1.7), k = .866, ox = w * .5 + mx * -14 + (jit ? (Math.random() - .5) * jit : 0), oy = h * .57 + my * -10 + (jit ? (Math.random() - .5) * jit * .6 : 0);
       kick *= Math.exp(-dt * 6); if (charge) kick = Math.max(kick, .35 + charge * .8 + Math.sin(t * 38) * .25 * charge); const kk = Math.sin(Math.min(1, kick) * Math.PI / 2) * 2.4;
@@ -127,7 +127,7 @@
         for (const s of streaks) { const c = Math.cos(s.a), sn = Math.sin(s.a), L = S * (3 + charge * 5); x.beginPath(); x.moveTo(cx0 + c * s.r, cy0 + sn * s.r * .7); x.lineTo(cx0 + c * (s.r + L), cy0 + sn * (s.r + L) * .7); x.stroke(); } x.restore(); }
       if (grab) { const ex = gx - grab.x; grab.x += ex * Math.min(1, dt * 20); grab.y += (gy - grab.y) * Math.min(1, dt * 20); grab.r += (Math.max(-.6, Math.min(.6, ex * .02)) - grab.r) * Math.min(1, dt * 10); drawIt(x, { ...grab, s: grab.s * 1.18 }); }
       // ---- the pair tag: your coin ⟷ the thing it's paired to, flipping to the next one
-      if (cur) { const tw = Math.min(w * .5, 260), th = 56, tx = 10 + mx * -8, ty = 12 + my * -6, compact = tw < 220, f = ease((t - pairAt) / .5), out = clamp((t - pairAt - 3.0) / .35);
+      if (cur) { const tw = Math.min(w * .5, 260), th = 56, tx = 10 + mx * -8, ty = 12 + my * -6, compact = tw < 220, f = ease((t - pairAt) / .5), out = hold || shake > .05 ? 0 : clamp((t - pairAt - 3.0) / .35);
         x.save(); rr(x, tx, ty, tw, th, 16); x.fillStyle = '#161c19'; x.fill(); x.strokeStyle = 'rgba(242,241,236,.13)'; x.lineWidth = 1; x.stroke();
         ANYI.draw(x, 'coin', tx + 26, ty + th / 2, 30, { color: GOLD, rot: Math.sin(t * 1.6) * .08 });
         if (!compact) { x.font = '600 12px SG'; x.fillStyle = INK; x.textBaseline = 'middle'; x.fillText('Your coin', tx + 46, ty + th / 2 - 7); x.font = '500 9.5px JB'; x.fillStyle = SAGE; x.fillText('PAIRED TO', tx + 46, ty + th / 2 + 9); }
@@ -296,12 +296,12 @@
   // each lane is a little machine now: SOL rides a belt into the press (Jupiter, out comes the real token) or the vault (USDC set aside,
   // out comes the thing, counted), then drops into the box. Tap a lane to feed it more SOL.
   const lane = (id, held) => { const cv = $(id); if (!cv) return; const ids = held ? ['usd', 'gold', 'tsla', 'btc', 'bonk'] : ['eggs', 'coffee', 'gas', 'jpy', 'bacon'], dk = held ? [null, 'gold', null, null, null] : ['egg', 'coffee', 'gas', null, 'bacon'];
-    let items = [], tNext = 0, oi = 0, press = -9, dial = 0, dialTo = 0, boxK = 0, lastOut = null, W = 0;
+    let items = [], tNext = 0, sim = 0, oi = 0, press = -9, dial = 0, dialTo = 0, boxK = 0, lastOut = null, W = 0;
     const add = (X, fall) => { if (items.length < 14) items.push({ x: X, y: fall ? -24 : null, vy: 0, out: false, th: null, k: null, r: 0 }); };
     cv.style.cursor = 'pointer'; cv.addEventListener('click', e => { const r = cv.getBoundingClientRect(); add(Math.max(12, Math.min(W * .3, e.clientX - r.left)), true); });
     loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); W = w; const t = T / 1000, c = catalog.last; dt = Math.min(dt, .05);
       const by = Math.round(h * .66), x0 = w * .03, bx = w * .9, x1 = bx - 14, mx = w * .47, v = Math.max(42, w * .1), sz = Math.min(26, w * .075), top = by - sz / 2 - 1, mY = by + 14;
-      if (t > tNext) { tNext = t + 1.05; add(x0 + 8, false); }
+      sim += dt; if (sim > tNext) { tNext = sim + 1.05; add(x0 + 8, false); }
       // the belt: rollers at each end, dashes riding along the top
       x.strokeStyle = 'rgba(242,241,236,.28)'; x.lineWidth = 1.3; x.beginPath(); x.roundRect(x0, by, x1 - x0, 10, 5); x.stroke();
       x.save(); x.beginPath(); x.rect(x0 + 5, by - 1, x1 - x0 - 10, 3); x.clip(); x.strokeStyle = 'rgba(242,241,236,.4)'; x.setLineDash([5, 7]); x.lineDashOffset = -t * v; x.beginPath(); x.moveTo(x0, by + .5); x.lineTo(x1, by + .5); x.stroke(); x.restore();
