@@ -21,6 +21,7 @@ Every transaction is built by the API and signed in the visitor's own wallet.
 | `ANY_X` | optional | Your X profile URL. Shows the X link in the menu. |
 | `ANY_MINT` | optional | The $ANY contract address once it is live. Shows the $ANY pill on the home page and in the docs. |
 | `ANY_RESERVE` | optional | Only if the piles live in a different wallet than the operator wallet. |
+| `JUP_API_KEY` | optional | A free key from portal.jup.ag. Jupiter's keyless API is shared and rate-limited; with a key the server prices every token itself. Without it, the visitor's browser fills in any live price the server missed. |
 
 4. **Open the launchpad**: go to `/console` on the live site, connect the operator wallet (Phantom),
    press **Open the ANY launchpad** and sign. Copy the id it prints into `ANY_PAD`, then Redeploy.

@@ -4,18 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ANY · Catalog</title>
-<meta name="description" content="Everything ANY can pair a coin to: money, groceries, gold, stocks, crypto and memecoins, each priced live.">
+<meta name="description" content="Everything ANY can pair a coin to: money, groceries, gold, stocks, crypto and memecoins, each priced live. Price anything in anything.">
 <meta name="theme-color" content="#0f1311">
-<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png">
-<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png">
-<link rel="apple-touch-icon" href="/fav-180.png">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=46">
+<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=46">
+<link rel="apple-touch-icon" href="/fav-180.png?v=46">
 <meta property="og:title" content="ANY · Catalog">
-<meta property="og:description" content="Everything ANY can pair a coin to: money, groceries, gold, stocks, crypto and memecoins, each priced live.">
+<meta property="og:description" content="Everything ANY can pair a coin to: money, groceries, gold, stocks, crypto and memecoins, each priced live. Price anything in anything.">
 <meta property="og:image" content="https://any-pad.vercel.app/og.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:image" content="https://any-pad.vercel.app/og.png">
 <link rel="preload" href="/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/assets/any.css?v=45">
+<link rel="stylesheet" href="/assets/any.css?v=46">
 </head>
 <body data-page="catalog">
 <div id="grain" aria-hidden="true"></div>
@@ -31,15 +31,39 @@
 </div></nav>
 
 <main class="wrap page">
-  <div class="ph"><div><span class="kick"><span class="st">✱</span>The catalog</span><h1>Everything <span>on the shelves.</span></h1><p id="cLead">Every thing ANY can pair a coin to, priced live, with how its pile is kept: held for real on Solana, or set aside and counted in its own unit.</p></div><span class="chip" id="cChip"><i class="d off"></i>Pricing…</span></div>
+  <div class="ph"><div><span class="kick"><span class="st">✱</span>The catalog</span><h1>Everything <span>on the shelves.</span></h1><p id="cLead">Every thing ANY can pair a coin to, priced live, with how its pile is kept: held for real on Solana, or set aside and counted in its own unit. Price any of it in any of it.</p></div><span class="chip" id="cChip"><i class="d off"></i>Pricing…</span></div>
+
+  <div class="tape" id="cTape" aria-hidden="true"><div class="tr"><div class="tt"></div></div><div class="tr rev"><div class="tt"></div></div></div>
+
   <div class="shelfrow" id="cshelves" aria-label="The shelves"></div>
   <div class="shelfnote" id="cnote"></div>
-  <div class="cfil"><input class="inp" id="cq" placeholder="Search: eggs, yen, Tesla, BONK…" autocomplete="off" spellcheck="false" aria-label="Search the catalog"><div class="seg" id="ccat"></div><div class="seg" id="csort"><button class="on" data-s="pop">Popular</button><button data-s="name">A–Z</button><button data-s="price">Price</button></div></div>
+
+  <div class="ctool">
+    <label class="cq"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="cq" placeholder="Search everything: eggs, yen, Tesla, BONK…" autocomplete="off" spellcheck="false" aria-label="Search the catalog"><kbd>/</kbd></label>
+    <div class="seg" id="ckind"><button class="on" data-k="all">All</button><button data-k="held">Held</button><button data-k="counted">Counted</button></div>
+    <label class="csel"><span>Sort</span><select id="csort" aria-label="Sort"><option value="pop">Popular</option><option value="name">A–Z</option><option value="hi">Priciest</option><option value="lo">Cheapest</option><option value="move">Biggest movers</option><option value="shelf">By shelf</option></select></label>
+    <div class="seg" id="cview"><button class="on" data-v="cards">Cards</button><button data-v="list">List</button><button data-v="wall">Wall</button></div>
+    <button type="button" class="btn ghost sm dicebtn" id="cdice"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/></svg>Surprise me</button>
+  </div>
+
+  <div class="cin">
+    <span class="k">Priced in</span>
+    <div class="cinchips" id="cinChips"></div>
+    <div class="srch mini" id="cinBox"><div class="bar"><input id="cinQ" placeholder="or anything…" autocomplete="off" spellcheck="false" aria-label="Price everything in"></div><div class="drop"></div></div>
+  </div>
+
+  <div class="cmp hide" id="cmp" aria-live="polite"></div>
+  <div class="ccount" id="ccount"></div>
   <div class="cgrid" id="cgrid"></div>
-  <div class="card" style="padding:22px;margin-top:22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap;justify-content:space-between"><div><b style="font:600 20px var(--disp)">Not on the shelf?</b><div style="color:var(--mute)">Paste any verified Solana token’s mint on the launch page and pair your coin to it.</div></div><a class="btn gold sm" href="/launch">Paste a mint →</a></div>
+  <div class="cmore" id="cmore"></div>
+
+  <div class="card notshelf"><div><b>Not on the shelf?</b><div>Paste any verified Solana token’s mint on the launch page and pair your coin to it.</div></div><a class="btn gold sm" href="/launch">Paste a mint →</a></div>
 </main>
-<script src="/assets/things.js?v=45"></script>
-<script src="/assets/any.js?v=45"></script>
-<script src="/assets/pages.js?v=45"></script>
+<div class="dice" id="diceBox" aria-hidden="true"><div class="dicein" role="dialog" aria-label="A random thing"><button type="button" class="x" id="diceX" aria-label="Close">×</button><div class="reel"><div class="strip" id="diceStrip"></div></div><div class="dres" id="diceRes"></div></div></div>
+<div class="wtip" id="wtip" aria-hidden="true"></div>
+<script src="/assets/things.js?v=46"></script>
+<script src="/assets/any.js?v=46"></script>
+<script src="/assets/pages.js?v=46"></script>
+<script src="/assets/catalog.js?v=46"></script>
 </body>
 </html>
