@@ -722,3 +722,47 @@ textarea.inp { height: 90px; padding: 14px 16px; resize: vertical; }
 .yr small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .yr small b { color: var(--ink); font-weight: 600; }
 .ygrid .sk { height: 128px; border-radius: 14px; background: var(--card2); border: 1px solid var(--line); }
 @media (max-width: 900px) { .ygrid { grid-template-columns: 1fr 1fr; } }
+
+/* ---------------------------------------------------------------- polish 2: one SOL everywhere, the dice finale, the section index, cards that lean */
+.world { margin-top: 18px; padding: 18px 18px 14px; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); }
+.world.hide { display: none; }
+.wmap { position: relative; margin: 6px 0 4px; }
+.wmap canvas { display: block; width: 100%; aspect-ratio: 132 / 58; cursor: crosshair; }
+.wcall { position: absolute; left: 0; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px; border-radius: 16px; background: var(--card3); border: 1px solid var(--line2); box-shadow: 0 18px 40px -18px rgba(0, 0, 0, .8); white-space: nowrap; pointer-events: none;
+  transform: translate(-50%, calc(-100% - 26px)) scale(.92); opacity: 0; transition: opacity .25s, transform .35s var(--spring); }
+.wcall.on { opacity: 1; transform: translate(-50%, calc(-100% - 26px)); }
+.wcall.dn { transform: translate(-50%, 26px) scale(.92); } .wcall.dn.on { transform: translate(-50%, 26px); }
+.wcall.lf { transform: translate(calc(-100% + 30px), calc(-100% - 26px)) scale(.92); } .wcall.lf.on { transform: translate(calc(-100% + 30px), calc(-100% - 26px)); }
+.wcall.lf.dn { transform: translate(calc(-100% + 30px), 26px) scale(.92); } .wcall.lf.dn.on { transform: translate(calc(-100% + 30px), 26px); }
+.wcall small { display: block; font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: .06em; text-transform: uppercase; }
+.wcall b { display: block; font: 600 21px/1.15 var(--disp); letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .wcall b em { font-style: normal; color: var(--gold); font-size: 15px; }
+.wlist { display: flex; gap: 6px; overflow-x: auto; padding: 8px 2px 4px; scrollbar-width: none; } .wlist::-webkit-scrollbar { display: none; }
+.wlist button { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px 0 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--card2); color: var(--mute); font: 500 12px var(--mono); cursor: pointer; transition: color .2s, border-color .2s, background .2s; }
+.wlist button:hover { color: var(--ink); border-color: var(--line2); } .wlist button.on { color: var(--bg); background: var(--gold); border-color: var(--gold); font-weight: 600; }
+/* the close: or let the dice pick */
+.cdice { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 18px; color: var(--dim); font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .14em; }
+.cdice .btn { gap: 9px; text-transform: none; letter-spacing: 0; font: 600 15px var(--sans); } .cdice svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; } .cdice svg circle { fill: currentColor; stroke: none; }
+.cdice .btn.roll svg { animation: droll .35s linear infinite; } @keyframes droll { to { transform: rotate(360deg); } }
+.cres { display: flex; justify-content: center; min-height: 0; margin-top: 18px; }
+.cres .crow { font: 600 22px var(--disp); color: var(--sage); letter-spacing: -.02em; }
+.ccoin { display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 12px; border-radius: 22px; background: var(--card); border: 1px solid var(--line2); text-align: left; animation: cpop .5s var(--spring) backwards; max-width: 100%; }
+.ccoin img { width: 92px; height: 92px; border-radius: 14px; background: var(--well); flex: none; }
+.ccoin div { min-width: 0; } .ccoin small { display: block; font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: .08em; text-transform: uppercase; }
+.ccoin b { display: block; font: 600 22px/1.2 var(--disp); letter-spacing: -.02em; } .ccoin em { display: block; font: 500 12.5px var(--mono); font-style: normal; color: var(--sage); margin-top: 2px; }
+.ccoin:hover { border-color: var(--gold2); }
+@media (max-width: 640px) { .ccoin { flex-wrap: wrap; justify-content: center; text-align: center; } .ccoin img { width: 76px; height: 76px; } .wlist button { height: 44px; padding: 0 13px 0 8px; } .wcall b { font-size: 17px; } }
+/* the section index: a quiet column of numbers on the right edge, wide screens only */
+.sidx { position: fixed; right: 12px; top: 50%; z-index: 40; display: none; flex-direction: column; gap: 2px; transform: translate(14px, -50%); opacity: 0; pointer-events: none; transition: opacity .3s, transform .4s var(--ease); }
+.sidx.show { opacity: 1; transform: translate(0, -50%); pointer-events: auto; }
+.sidx a { position: relative; display: flex; align-items: center; justify-content: flex-end; height: 24px; color: var(--dim); font: 500 11px var(--mono); letter-spacing: .08em; }
+.sidx a span { position: absolute; right: calc(100% + 8px); top: 50%; margin-top: -11px; line-height: 16px; opacity: 0; transform: translateX(6px); transition: opacity .2s, transform .25s var(--ease); white-space: nowrap; text-transform: uppercase; padding: 3px 8px; border-radius: 8px; background: var(--card3); color: var(--ink); }
+.sidx a i { font-style: normal; width: 44px; text-align: right; transition: color .2s; } .sidx a i::after { content: ''; display: inline-block; width: 10px; height: 1px; margin-left: 6px; vertical-align: middle; background: currentColor; transition: width .25s var(--ease); }
+.sidx:hover a span { opacity: 1; transform: none; } .sidx a:hover i, .sidx a.on i { color: var(--gold); } .sidx a.on i::after { width: 18px; }
+@media (min-width: 1440px) { .sidx { display: flex; } }
+/* cards lean toward the pointer */
+.pic { transform: perspective(800px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); }
+.pic:hover { transform: perspective(800px) translateY(-6px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); }
+.yr, .stn { transition: transform .45s var(--ease), border-color .2s; transform: perspective(900px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); }
+.yr:hover { transform: perspective(900px) translateY(-3px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); }
+.ucell:hover { transform: perspective(700px) translateY(-3px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg)); }
+@media (prefers-reduced-motion: reduce) { .pic, .pic:hover, .yr, .yr:hover, .stn, .ucell:hover { transform: none; } .ccoin { animation: none; } }

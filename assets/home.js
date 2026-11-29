@@ -107,6 +107,67 @@
     fill(r1, ['nvda', 'bonk', 'jpy', 'eggs', 'tsla', 'btc', 'eur', 'gold', 'aapl', 'wif', 'gbp', 'coffee', 'spy', 'jup']);
     fill(r2, ['usd', 'eth', 'msft', 'gas', 'popcat', 'inr', 'amzn', 'house', 'pengu', 'chf', 'googl', 'bacon', 'meta', 'brl']); });
 
+  // ---------------------------------------------------------------- one SOL, everywhere: a dotted world (Natural Earth land, public domain)
+  // with each currency's real flag on its capital. SOL hops from flag to flag; where it lands, what one SOL buys there, at today's rate.
+  (() => { const cv = $('#wCv'); if (!cv) return; const call = $('#wCall'), lst = $('#wList');
+    const COLS = 132, ROWS = 58, LAT0 = 83, LAT1 = -57, LAND = '00000001fffffff800000000040000000.0000001bffffffe003f000000f0000000.000007e7f8ffffe00100006003e000000.00000fe7f807ffe0000003007ff00e000.00000ff77e07ffc00000061fffffff800.03fffffbff83ff8000fe00fffffffffff.e7fffffff3e3fc0001ffbffffffffffff.67fffffff7c3f07803fffffffffffffff.07ffffff07c1e0000ffffffffffffffff.07ffffff07a040000fbfffffffffffef8.00c0ffff87e00000873ffffffffff81c0.02007ffff7f80001c7fffffffffff01c0.00001ffff7fc0003fffffffffffffe100.00001ffffffc0000fffffffffffffe000.00000fffffce0000fffffffffffffa000.00000ffffff000007ffbf7fffffffa000.00000fffff000003fff8f7fffffff6000.00000fffff000003e5fff7ffffffc4000.000007fffe000003c16ff3fffffc84000.000007fffc000001fc0ffffffffcfc000.000003fff8000001fe01fffffffc70000.000001fff0000003fffffffffffe00000.000000fe18000007fffffffffffe00000.000000fe0800000ffffffbfffffc00000.0000007c0000000ffffeff1ffffa00000.0000001c4c00000fffffff1fffe000000.0000001fc580000fffff7e0f8fa000000.00000007c000000ffffffc070fc200000.00000000f000001ffffff00703c200000.000000003180000fffffd80603c300000.000000001ff00007fffff803028100000.0000000007f80007fffff001020900000.0000000007fe00030ffff000070c00000.0000000007ff000007ffe000033c00000.000000000fff800007ffc000033a20000.000000000ffff00007ff800001be3e000.000000000ffff80003ff800000820fc00.0000000007fff80003ff8000007407000.0000000007fff80001ff8000000100800.0000000007fff00001ff8000000032000.0000000003fff00003ff98000000f2000.0000000001fff00003ff30000001ff001.0000000000fff00003fe30000007ff000.0000000000ffe00001fe3000000fff800.0000000000ff800001fe2000001fffc00.0000000000ff000001fc0000001fffc00.0000000000ff000000fc0000000fffc00.0000000001fe000000f80000000fffc00.0000000001fe000000f00000000e1fc00.0000000001f8000000000000000007800.0000000001f0000000000000000003002.0000000001e0000000000000000001004.0000000003c0000000000000000000018.0000000003c0000000000000000000018.0000000003c0000000000010000000000.000000000388000000000000000000000.000000000180000000000000000000000.000000000080000000000000000000000'.split('.').map(h => [...h].map(c => parseInt(c, 16).toString(2).padStart(4, '0')).join('').slice(0, COLS));
+    const CAP = [['usd', 38.9, -77], ['cad', 45.4, -75.7], ['mxn', 19.4, -99.1], ['cop', 4.7, -74.1], ['pen', -12, -77], ['brl', -15.8, -47.9], ['clp', -33.4, -70.6], ['ars', -34.6, -58.4], ['isk', 64.1, -21.9], ['gbp', 51.5, -.1], ['eur', 50.1, 8.7], ['sek', 59.3, 18.1], ['pln', 52.2, 21], ['mad', 34, -6.8], ['ghs', 5.6, -.2], ['ngn', 9.1, 7.5], ['egp', 30, 31.2], ['try', 39.9, 32.9], ['kes', -1.3, 36.8], ['zar', -25.7, 28.2], ['sar', 24.7, 46.7], ['aed', 24.5, 54.4], ['pkr', 33.7, 73.1], ['inr', 28.6, 77.2], ['thb', 13.8, 100.5], ['vnd', 21, 105.8], ['sgd', 1.35, 103.8], ['idr', -6.2, 106.8], ['php', 14.6, 121], ['cny', 39.9, 116.4], ['krw', 37.6, 127], ['jpy', 35.7, 139.7], ['aud', -35.3, 149.1], ['nzd', -41.3, 174.8]];
+    let pts = [], cur = -1, from = -1, hopT = -9, pause = 0, order = [], oi = 0, dots = null, dk = '', ripple = -9;
+    const pos = (p, w, h) => [(p.lon + 180) / 360 * w, (LAT0 - p.lat) / (LAT0 - LAT1) * h];
+    const show = i => { const p = pts[i], c = catalog.last; if (!p || !c || !c.sol.price) return; const n = c.sol.price / p.t.price;
+      call.innerHTML = `${ANYI.el(p.t, 30).outerHTML}<div><small>1 SOL =</small><b>${A.qty(n)} <em>${esc(p.t.unit)}</em></b><small>${esc(p.t.name)}</small></div>`; call.classList.add('on');
+      $$('button', lst).forEach((b, j) => b.classList.toggle('on', j === i)); };
+    const go = (i, by) => { if (i === cur) return; from = cur; cur = i; hopT = performance.now() / 1000; if (by) pause = hopT + 7; call.classList.remove('on'); };
+    onCatalog(c => { if (!c || pts.length) return; pts = CAP.map(([id, lat, lon]) => ({ t: c.by[id], lat, lon })).filter(p => p.t && p.t.price);
+      if (!pts.length) { $('#world').classList.add('hide'); return; }
+      lst.innerHTML = pts.map(p => `<button type="button">${ANYI.el(p.t, 20).outerHTML}${esc(p.t.unit)}</button>`).join('');
+      lst.onclick = e => { const b = e.target.closest('button'); if (b) go([...lst.children].indexOf(b), true); };
+      order = pts.map((_, i) => i).sort(() => Math.random() - .5); go(order[0]); });
+    cv.addEventListener('pointermove', e => { if (!pts.length) return; const r = cv.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top; let best = -1, bd = 22;
+      pts.forEach((p, i) => { const [px, py] = pos(p, r.width, r.height), d = Math.hypot(px - mx, py - my); if (d < bd) { bd = d; best = i; } }); if (best >= 0) go(best, true); });
+    loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, sp = w / COLS;
+      // the land, drawn once per size into its own canvas
+      if (dk !== w + 'x' + h) { dk = w + 'x' + h; dots = []; const oc = document.createElement('canvas'), d = Math.min(2, devicePixelRatio || 1); oc.width = w * d; oc.height = h * d; const o = oc.getContext('2d'); o.scale(d, d); o.fillStyle = 'rgba(169,191,174,.2)';
+        LAND.forEach((row, r) => { for (let c = 0; c < COLS; c++) if (row[c] === '1') { const X = (c + .5) * sp, Y = (r + .5) * (h / ROWS); dots.push([X, Y]); o.beginPath(); o.arc(X, Y, Math.max(.9, sp * .24), 0, 7); o.fill(); } }); cv._land = oc; }
+      x.drawImage(cv._land, 0, 0, w, h);
+      if (!pts.length) return;
+      // every few seconds SOL moves on (unless someone is pointing at a flag)
+      if (t > pause && t - hopT > 3.2) { oi = (oi + 1) % order.length; go(order[oi]); }
+      const u = Math.min(1, (t - hopT) / .9), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2, P = pts[cur], [cx, cy] = pos(P, w, h);
+      if (u >= 1 && !call.classList.contains('on')) { show(cur); ripple = t; const [lx, ly] = pos(P, w, h); call.style.left = Math.min(w - 10, Math.max(10, lx)) + 'px'; call.style.top = ly + 'px'; call.classList.toggle('lf', lx > w * .62); call.classList.toggle('dn', ly < h * .3); }
+      // the ripple: land dots near the flag light up in gold as a ring passes them
+      const rt = t - ripple; if (rt < 1.6) { const R = rt * sp * 16; x.fillStyle = GOLD; for (const [X, Y] of dots) { const dd = Math.abs(Math.hypot(X - cx, Y - cy) - R); if (dd < sp * 1.3) { x.globalAlpha = (1 - dd / (sp * 1.3)) * (1 - rt / 1.6) * .9; x.beginPath(); x.arc(X, Y, Math.max(1, sp * .3), 0, 7); x.fill(); } } x.globalAlpha = 1; }
+      // the flags
+      const fs = Math.max(13, Math.min(24, sp * 2.6));
+      pts.forEach((p, i) => { if (i === cur) return; const [px, py] = pos(p, w, h); x.globalAlpha = .9; ANYI.drawT(x, p.t, px, py, fs); x.globalAlpha = 1; });
+      const pop = u >= 1 ? 1 + .35 * Math.max(0, 1 - (t - hopT - .9) * 3) : 1; x.save(); x.strokeStyle = GOLD; x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, fs * .62 * pop, 0, 7); x.stroke(); x.restore(); ANYI.drawT(x, P.t, cx, cy, fs * 1.45 * pop);
+      // SOL on its way: an arc from the last flag to this one
+      if (from >= 0 && u < 1) { const [ax, ay] = pos(pts[from], w, h), mxx = (ax + cx) / 2, myy = Math.min(ay, cy) - Math.hypot(cx - ax, cy - ay) * .28, qx = (1 - e) * (1 - e) * ax + 2 * (1 - e) * e * mxx + e * e * cx, qy = (1 - e) * (1 - e) * ay + 2 * (1 - e) * e * myy + e * e * cy;
+        x.save(); x.strokeStyle = 'rgba(227,192,106,.5)'; x.setLineDash([3, 5]); x.lineWidth = 1.2; x.beginPath(); x.moveTo(ax, ay); x.quadraticCurveTo(mxx, myy, cx, cy); x.stroke(); x.restore(); ANYI.drawT(x, SOLT, qx, qy, fs * 1.2); } }); })();
+
+  // ---------------------------------------------------------------- the close: the dice picks something for you and shows the coin you'd get
+  (() => { const b = $('#cDice'), out = $('#cRes'); if (!b) return; let busy = false;
+    b.onclick = async () => { if (busy) return; const c = await catalog().catch(() => null); if (!c) return; busy = true; const pool = c.things.filter(t => t.price != null && !String(t.id).startsWith('m-'));
+      let t = pool[(Math.random() * pool.length) | 0]; b.classList.add('roll');
+      for (let k = 0; k < (RM ? 1 : 9); k++) { t = pool[(Math.random() * pool.length) | 0]; out.innerHTML = `<div class="crow spin"><b>${esc(t.name)}</b></div>`; await sleep(55 + k * 14); }
+      b.classList.remove('roll'); const n = c.sol.price ? c.sol.price / t.price : null;
+      out.innerHTML = `<a class="ccoin" href="/launch?thing=${encodeURIComponent(t.id)}"><img src="${A.pic(t)}" alt="" width="92" height="92"><div><small>Your coin, paired to</small><b>${esc(t.name)}</b><em>${n ? `1 SOL = ${A.qty(n)} ${esc(label(t))}` : esc(t.src || '')}</em></div><span class="btn gold sm">Launch it <span class="ar">→</span></span></a>`;
+      if (A.burst) A.burst(t); busy = false; }; })();
+
+  // ---------------------------------------------------------------- a section index down the right edge on wide screens: where you are, one click to anywhere
+  (() => { const secs = $$('main section.sec[id]').filter(s => $('.kick', s)); if (secs.length < 4 || !window.IntersectionObserver) return;
+    const nav = document.createElement('nav'); nav.className = 'sidx'; nav.setAttribute('aria-label', 'Sections');
+    nav.innerHTML = secs.map(s => { const k = $('.kick', s).textContent.replace('✱', '').trim(), m = k.match(/^(\d+)\s*·\s*(.*)$/); return `<a href="#${s.id}"><i>${m ? m[1] : '·'}</i><span>${esc(m ? m[2] : k)}</span></a>`; }).join('');
+    document.body.append(nav); const links = $$('a', nav);
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach((a, i) => a.classList.toggle('on', secs[i] === e.target)); }), { rootMargin: '-45% 0px -50% 0px' });
+    secs.forEach(s => io.observe(s));
+    const vis = () => nav.classList.toggle('show', scrollY > innerHeight * .8 && scrollY < document.documentElement.scrollHeight - innerHeight * 1.6); addEventListener('scroll', vis, { passive: true }); vis(); })();
+
+  // ---------------------------------------------------------------- cards lean toward the pointer
+  if (!RM && matchMedia('(hover: hover)').matches) { const SEL = '.pic, .yr, .stn, .ucell'; let el = null;
+    addEventListener('pointermove', e => { const c = e.target.closest && e.target.closest(SEL); if (el && el !== c) { el.style.removeProperty('--rx'); el.style.removeProperty('--ry'); } el = c; if (!c) return;
+      const r = c.getBoundingClientRect(), px = (e.clientX - r.left) / r.width - .5, py = (e.clientY - r.top) / r.height - .5; c.style.setProperty('--rx', (px * 9).toFixed(2) + 'deg'); c.style.setProperty('--ry', (py * -9).toFixed(2) + 'deg'); }, { passive: true }); }
+
   // ---------------------------------------------------------------- tickers: everything with its live price
   onCatalog(c => { if (!c) return; const row = (el, list) => { const html = list.filter(t => t.price != null).map(t => `<a class="it" href="/thing?id=${t.id}">${ANYI.el(t, 22).outerHTML}<b>${esc(t.name)}</b><em>${px(t.price)}</em><span>/ ${esc(per(t))}</span></a>`).join(''); el.innerHTML = html + html; };
     const a = ['eggs', 'gold', 'tsla', 'coffee', 'nvda', 'gas', 'bacon', 'aapl', 'milk', 'spy', 'bananas', 'mstr', 'power', 'cheese', 'hood', 'beef', 'gld', 'rice'].map(id => c.by[id]).filter(Boolean);
