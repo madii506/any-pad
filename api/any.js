@@ -8,6 +8,7 @@ const BN = require('bn.js');
 const R = require('@raydium-io/raydium-sdk-v2');
 const CFG = require('./any-config.json');
 const THINGS = require('./any-things.json');
+const LAST = require('./any-last.json').things;   // last published monthly values: used only when the live fetch fails
 
 const RPC = process.env.RPC_URL || 'https://api.mainnet-beta.solana.com';
 const LAUNCH_API = 'https://launch-mint-v1.raydium.io';
@@ -130,15 +131,16 @@ async function catalog() {
   const mints = [...new Set([WSOL.toBase58(), ...THINGS.map(t => (t.src.mint) || (t.held && t.held.mint) || (sy[t.id] && sy[t.id].mint)).filter(Boolean)])];
   const jp = await jupPrices(mints).catch(() => ({}));
   const things = THINGS.map(t => {
-    const o = { id: t.id, name: t.name, cat: t.cat, unit: t.unit, label: t.label || null, icon: t.icon, sym: t.sym || null, color: t.color || null, region: t.region || null, price: null, src: null, asOf: null, logo: null, held: null, series: null, link: null };
+    const o = { id: t.id, name: t.name, cat: t.cat, unit: t.unit, label: t.label || null, icon: t.icon, sym: t.sym || null, color: t.color || null, region: t.region || null, price: null, src: null, asOf: null, logo: t.logo || null, held: null, series: null, link: null };
     if (t.src.fx) { const r = f && f.rates[t.src.fx]; o.price = r ? 1 / r : null; o.src = SRC.fx; o.asOf = f ? f.updated : null; }
     if (t.src.fx) o.link = 'https://www.exchangerate-api.com/';
     if (t.src.bls) { const d = b && b[t.src.bls]; o.price = d ? d.price : null; o.src = d && d.via === 'fred' ? SRC.blsf : SRC.bls; o.asOf = d ? d.asOf : null; o.series = t.src.bls; o.link = 'https://data.bls.gov/timeseries/' + t.src.bls; }
     if (t.src.fred) { const d = fr[t.src.fred]; o.price = d ? d.value * (t.src.mult || 1) : null; o.src = t.src.by || 'FRED'; o.asOf = d ? (/daily/.test(t.src.by || '') ? d.date : d.month) : null; o.series = t.src.fred; o.link = 'https://fred.stlouisfed.org/series/' + t.src.fred; }
+    if ((t.src.bls || t.src.fred) && o.price == null && LAST[t.id]) { o.price = LAST[t.id][0]; o.asOf = LAST[t.id][1]; }
     const mint = t.src.mint || (sy[t.id] && sy[t.id].mint);
     if (mint) { const j = jp[mint], good = j && symOk(t.src.check, j.symbol); let p = good && j.price != null ? j.price : null; o.src = SRC.jup; o.asOf = Date.now();
       if (t.src.xs && j) { if (j.stock && j.stock.price != null) { p = j.stock.price; o.src = SRC.xs; o.asOf = j.stock.at || Date.now(); } else if ((j.liquidity || 0) < THIN) { p = null; o.thin = true; } }
-      o.price = p != null ? p * (t.src.per || 1) : null; o.logo = (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good && !(t.src.xs && (j.liquidity || 0) < THIN) ? j.change : null; o.link = 'https://solscan.io/token/' + mint; o.mint = mint; o.per = t.src.per || 1; if (t.src.xs) o.xs = true; }
+      o.price = p != null ? p * (t.src.per || 1) : null; o.logo = t.logo || (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good && !(t.src.xs && (j.liquidity || 0) < THIN) ? j.change : null; o.link = 'https://solscan.io/token/' + mint; o.mint = mint; o.per = t.src.per || 1; if (t.src.xs) o.xs = true; }
     if (t.held) { const hm = t.held.mint || t.src.mint || (sy[t.id] && sy[t.id].mint); if (hm) o.held = { symbol: t.held.symbol, mint: hm, decimals: t.held.decimals || (jp[hm] && jp[hm].decimals) || (sy[t.id] && sy[t.id].decimals) || 6, issuer: t.held.issuer || null, per: t.src.per || 1 }; }
     return o; });
   const sol = jp[WSOL.toBase58()] || {};
