@@ -11,7 +11,8 @@ const THINGS = require('./any-things.json');
 
 const RPC = process.env.RPC_URL || 'https://api.mainnet-beta.solana.com';
 const LAUNCH_API = 'https://launch-mint-v1.raydium.io';
-const JUP = 'https://lite-api.jup.ag';
+const JUP = process.env.JUP_API_KEY ? 'https://api.jup.ag' : 'https://lite-api.jup.ag';   // a free key from portal.jup.ag lifts the shared rate limit
+const JUPH = process.env.JUP_API_KEY ? { 'x-api-key': process.env.JUP_API_KEY } : {};
 const WSOL = new PublicKey('So11111111111111111111111111111111111111112');
 const USDC = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const PROGRAM = R.LAUNCHPAD_PROGRAM, RAYDIUM_PLATFORM = R.LAUNCHPAD_PLATFORM;
@@ -37,6 +38,10 @@ const vaultOf = padId => R.getPdaPlatformVault(PROGRAM, padId, WSOL).publicKey;
 const pct = n => +(+n.toString() / PPM * 100).toFixed(4);
 const getJ = async (url, ms = 8000, opt = {}) => { const r = await fetch(url, { signal: AbortSignal.timeout(ms), headers: { accept: 'application/json', ...(opt.headers || {}) }, ...opt }); if (!r.ok) throw new Error(url.split('/')[2] + ' ' + r.status); return r.json(); };
 const n = v => (v === undefined || v === null || v === '' || isNaN(+v)) ? null : +v;
+const wait = ms => new Promise(r => setTimeout(r, ms));
+// Jupiter, with one polite retry when it says slow down
+const jget = async (path, ms = 9000) => { for (let k = 0; ; k++) { try { return await getJ(JUP + path, ms, { headers: { accept: 'application/json', ...JUPH } }); } catch (e) { if (k >= 1 || !/ 429$/.test(e.message)) throw e; await wait(800); } } };
+const THIN = 5000;   // an xStock pool under $5K deep has a stale price: the share price from xStocks is used instead
 
 // names a coin can't have: slurs and the like stay off the board (checked on the name and the ticker, letters only)
 const BLOCK_IN = ['nigger', 'nigga', 'faggot', 'retard', 'tranny', 'wetback', 'hitler', 'kike'], BLOCK_WORD = ['fag', 'goy', 'goys', 'spic', 'coon', 'gook', 'paki', 'chink', 'nazi', 'rape', 'pedo'];
@@ -84,28 +89,40 @@ async function bls() {
 // tokenized stocks, gold and silver are found by symbol once in a while (only verified tokens; xStocks always start with "Xs"). Found ones are kept; misses retry.
 let symCache = { t: 0, v: {}, tried: 0 };
 async function symbols() {
-  const fresh = Date.now() - symCache.t < 6 * 3600000, want = THINGS.filter(t => t.src.sym && !(fresh && symCache.v[t.id]));
+  const fresh = Date.now() - symCache.t < 6 * 3600000, want = THINGS.filter(t => t.src.sym && !t.src.mint && !(fresh && symCache.v[t.id]));
   if (!want.length || (fresh && Date.now() - symCache.tried < 120000)) return symCache.v;
   const v = fresh ? { ...symCache.v } : {};
   await pool(want, 6, async t => { try {
-    const arr = await getJ(`${JUP}/tokens/v2/search?query=${encodeURIComponent(t.src.sym)}`, 8000);
+    const arr = await jget(`/tokens/v2/search?query=${encodeURIComponent(t.src.sym)}`, 8000);
     const ok = (Array.isArray(arr) ? arr : []).filter(x => x.symbol === t.src.sym && (x.isVerified || (x.tags || []).includes('verified')) && (!t.src.xs || String(x.id).startsWith('Xs')));
     ok.sort((a, b) => (n(b.liquidity) || 0) - (n(a.liquidity) || 0)); if (ok[0]) v[t.id] = { mint: ok[0].id, decimals: ok[0].decimals, icon: ok[0].icon || null };
   } catch { } });
   symCache = { t: fresh ? symCache.t : Date.now(), v, tried: Date.now() }; return v;
 }
-let jupCache = { t: 0, v: {} };
+let jupCache = { t: 0, v: {} }, metaCache = { t: 0, v: {} };
+// names, icons and the verified flag change rarely: kept six hours
+async function jupMeta(mints) {
+  const fresh = Date.now() - metaCache.t < 6 * 3600000, want = mints.filter(m => !(fresh && metaCache.v[m]));
+  if (!want.length) return metaCache.v;
+  const v = fresh ? { ...metaCache.v } : {};
+  for (let i = 0; i < want.length; i += 100) { const arr = await jget(`/tokens/v2/search?query=${want.slice(i, i + 100).join(',')}`).catch(() => []);
+    for (const x of Array.isArray(arr) ? arr : []) v[x.id] = { icon: x.icon || null, symbol: x.symbol, name: x.name, decimals: x.decimals, verified: !!(x.isVerified || (x.tags || []).includes('verified')), liquidity: n(x.liquidity) }; }
+  metaCache = { t: fresh && metaCache.t ? metaCache.t : Date.now(), v }; return v;
+}
+// prices: one light call per 50 tokens, every 45 seconds at most. xStocks also carry the real share price.
 async function jupPrices(mints) {
   if (Date.now() - jupCache.t < 45000 && mints.every(m => jupCache.v[m])) return jupCache.v;
-  const v = { ...jupCache.v };
-  for (let i = 0; i < mints.length; i += 60) {
-    const arr = await getJ(`${JUP}/tokens/v2/search?query=${mints.slice(i, i + 60).join(',')}`, 9000).catch(() => []);
-    for (const x of Array.isArray(arr) ? arr : []) v[x.id] = { price: n(x.usdPrice), icon: x.icon || null, symbol: x.symbol, name: x.name, decimals: x.decimals, liquidity: n(x.liquidity), verified: !!(x.isVerified || (x.tags || []).includes('verified')), change: n((x.stats24h || {}).priceChange) };
-  }
-  jupCache = { t: Date.now(), v }; return v;
+  const v = { ...jupCache.v }; let got = 0;
+  await pool(Array.from({ length: Math.ceil(mints.length / 50) }, (_, i) => mints.slice(i * 50, i * 50 + 50)), 2, async part => {
+    const j = await jget(`/price/v3?ids=${part.join(',')}`).catch(() => null);
+    for (const [m, x] of Object.entries(j || {})) { if (!x || n(x.usdPrice) == null) continue; got++; const sd = x.stockData;
+      v[m] = { ...(v[m] || {}), price: n(x.usdPrice), change: n(x.priceChange24h), liquidity: n(x.liquidity), decimals: x.decimals, stock: sd && n(sd.price) != null ? { price: n(sd.price), at: Date.parse(sd.updatedAt) || null } : null }; } });
+  const meta = await jupMeta(mints).catch(() => ({}));
+  for (const m of mints) if (meta[m]) v[m] = { ...(v[m] || {}), icon: meta[m].icon, symbol: meta[m].symbol, name: meta[m].name, verified: meta[m].verified, decimals: (v[m] && v[m].decimals) ?? meta[m].decimals, liquidity: (v[m] && v[m].liquidity) ?? meta[m].liquidity };
+  if (got) jupCache = { t: Date.now(), v }; return v;
 }
-const SRC = { fx: 'open.er-api.com (daily)', bls: 'US Bureau of Labor Statistics, US city average (monthly)', blsf: 'US Bureau of Labor Statistics via FRED, US city average (monthly)', jup: 'Jupiter (live)' };
-const symOk = (want, got) => !want || String(got || '').replace(/^\$/, '').toUpperCase() === String(want).replace(/^\$/, '').toUpperCase();
+const SRC = { fx: 'open.er-api.com (daily)', bls: 'US Bureau of Labor Statistics, US city average (monthly)', blsf: 'US Bureau of Labor Statistics via FRED, US city average (monthly)', jup: 'Jupiter (live)', xs: 'xStocks share price via Jupiter (live)' };
+const symOk = (want, got) => !want || !got || String(got || '').replace(/^\$/, '').toUpperCase() === String(want).replace(/^\$/, '').toUpperCase();
 let catCache = null;
 async function catalog() {
   if (catCache && Date.now() - catCache.t < 45000) return catCache.v;
@@ -119,8 +136,10 @@ async function catalog() {
     if (t.src.bls) { const d = b && b[t.src.bls]; o.price = d ? d.price : null; o.src = d && d.via === 'fred' ? SRC.blsf : SRC.bls; o.asOf = d ? d.asOf : null; o.series = t.src.bls; o.link = 'https://data.bls.gov/timeseries/' + t.src.bls; }
     if (t.src.fred) { const d = fr[t.src.fred]; o.price = d ? d.value * (t.src.mult || 1) : null; o.src = t.src.by || 'FRED'; o.asOf = d ? (/daily/.test(t.src.by || '') ? d.date : d.month) : null; o.series = t.src.fred; o.link = 'https://fred.stlouisfed.org/series/' + t.src.fred; }
     const mint = t.src.mint || (sy[t.id] && sy[t.id].mint);
-    if (mint) { const j = jp[mint], good = j && symOk(t.src.check, j.symbol); o.price = good && j.price != null ? j.price * (t.src.per || 1) : null; o.src = SRC.jup; o.asOf = Date.now(); o.logo = (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good ? j.change : null; o.link = 'https://solscan.io/token/' + mint; }
-    if (t.held) { const hm = t.held.mint || (sy[t.id] && sy[t.id].mint); if (hm) o.held = { symbol: t.held.symbol, mint: hm, decimals: t.held.decimals || (jp[hm] && jp[hm].decimals) || (sy[t.id] && sy[t.id].decimals) || 6, issuer: t.held.issuer || null, per: t.src.per || 1 }; }
+    if (mint) { const j = jp[mint], good = j && symOk(t.src.check, j.symbol); let p = good && j.price != null ? j.price : null; o.src = SRC.jup; o.asOf = Date.now();
+      if (t.src.xs && j) { if (j.stock && j.stock.price != null) { p = j.stock.price; o.src = SRC.xs; o.asOf = j.stock.at || Date.now(); } else if ((j.liquidity || 0) < THIN) { p = null; o.thin = true; } }
+      o.price = p != null ? p * (t.src.per || 1) : null; o.logo = (good && j.icon) || (sy[t.id] && sy[t.id].icon) || null; o.change = good ? j.change : null; o.link = 'https://solscan.io/token/' + mint; o.mint = mint; o.per = t.src.per || 1; if (t.src.xs) o.xs = true; }
+    if (t.held) { const hm = t.held.mint || t.src.mint || (sy[t.id] && sy[t.id].mint); if (hm) o.held = { symbol: t.held.symbol, mint: hm, decimals: t.held.decimals || (jp[hm] && jp[hm].decimals) || (sy[t.id] && sy[t.id].decimals) || 6, issuer: t.held.issuer || null, per: t.src.per || 1 }; }
     return o; });
   const sol = jp[WSOL.toBase58()] || {};
   const v = { at: Date.now(), sol: { price: sol.price ?? null, change: sol.change ?? null }, count: things.length, things };
