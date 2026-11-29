@@ -1,0 +1,372 @@
+// ANY home: the box that anything comes out of, the search, the live units, the stations, the lanes, the coin hook, the shelves.
+(() => {
+  const { $, $$, esc, api, qty, px, label, per, CATS, catalog, onCatalog, pairBox, goPair, config, loop, fit, RM, usd, short, sleep } = A;
+  const after = fn => { if (window.ANY_INTRO && !window.ANY_INTRO_DONE) addEventListener('any:intro', fn, { once: true }); else fn(); };
+  const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3), clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const INK = '#f2f1ec', SAGE = '#a9bfae', GOLD = '#e3c06a', BG = '#0f1311';
+
+  // ---------------------------------------------------------------- the headline's last word: anything, then one thing after another
+  const sw = $('#sw'), WORDS = ['anything.', 'gold.', 'eggs.', 'oil.', 'the yen.', 'Tesla.', 'cocoa.', 'BONK.', 'a house.', 'copper.', 'anything.'];
+  if (sw && !RM) { let i = 0; after(() => setInterval(() => { i = (i + 1) % WORDS.length; sw.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-30%)', opacity: 0 }], { duration: 260, easing: 'ease-in', fill: 'forwards' }).onfinish = () => { sw.textContent = WORDS[i]; sw.animate([{ transform: 'translateY(35%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.9,.3,1.2)', fill: 'forwards' }); }; }, window.ANYVIDEO ? 1100 : 2300)); }
+
+  // ---------------------------------------------------------------- the search, its typed placeholder and the try chips
+  const hs = pairBox($('#heroSearch'), goPair), cs = pairBox($('#closeSearch'), goPair);
+  const hq = $('#heroQ'), PH = ['eggs', 'gold', 'crude oil', 'the yen', 'Tesla', 'cocoa', 'BONK', 'a house', 'copper', 'beer', 'an hour of work'];
+  if (!RM) { let i = 0, j = 0, del = false; setInterval(() => { if (document.activeElement === hq || hq.value) return; const w = PH[i % PH.length];
+      if (!del) { j++; if (j > w.length + 6) del = true; } else { j--; if (j <= 0) { del = false; i++; } } hq.placeholder = w.slice(0, Math.min(j, w.length)) || ' '; const cq = $('#closeQ'); if (cq && document.activeElement !== cq && !cq.value) cq.placeholder = PH[(i + 4) % PH.length].slice(0, Math.min(j, PH[(i + 4) % PH.length].length)) || ' '; }, 110); }
+  onCatalog(c => { if (!c) return; const tr = $('#try'); if (tr.dataset.on) return; tr.dataset.on = 1;
+    ['gold', 'eggs', 'jpy', 'tsla', 'bonk', 'coffee'].map(id => c.by[id]).filter(Boolean).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.append(ANYI.el(t, 24)); b.append(t.id === 'jpy' ? 'The yen' : t.name); b.onclick = () => hs.set(t.id === 'jpy' ? 'yen' : t.name); tr.append(b); });
+    const mt = $('#mintTry'); ['bonk', 'wif', 'popcat', 'jup'].map(id => c.by[id]).filter(Boolean).forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.append(ANYI.el(t, 24)); b.append('$' + t.unit); b.onclick = () => { $('#mintQ').value = t.held.mint; look(); }; mt.append(b); }); });
+
+  // ---------------------------------------------------------------- the hero scene: memecoins slide into the box, anything bursts out and piles up
+  (() => { const cv = $('#heroCv'); if (!cv) return;
+    const KEYS = ['gold', 'egg', 'satellite', 'note', 'coffee', 'chart', 'house', 'banana', 'gem', 'milk', 'bread', 'tomato', 'btc', 'cheese', 'bolt', 'rice', 'gas', 'beef', 'orange', 'coin'];
+    const COLS = ['#f2c94c', '#f28ab2', '#7cc7f2', '#a7e07a', '#e5893b'];
+    let flying = [], pile = [], coins = [], tSpawn = 0, tCoin = 0, mx = 0, my = 0, started = false;
+    // click the scene: the box throws out a handful of things and says what one SOL buys of one of them, live
+    let burstN = 0, labels = []; cv.style.cursor = 'pointer';
+    cv.addEventListener('pointerdown', () => { burstN = 6; const c = catalog.last; if (!c || !c.sol.price) return; const pool = c.things.filter(t => t.price && (t.cat === 'everyday' || t.cat === 'energy' || t.cat === 'farm' || t.cat === 'life' || t.cat === 'metals' || t.cat === 'stocks' || ['jpy', 'eur', 'gbp', 'btc', 'bonk'].includes(t.id)));
+      const t = pool[(Math.random() * pool.length) | 0]; if (t && !window.ANYVIDEO) labels.push({ text: `1 SOL = ${A.qty(c.sol.price / t.price)} ${A.label(t)}`, age: 0 }); });
+    cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); mx = (e.clientX - r.left) / r.width - .5; my = (e.clientY - r.top) / r.height - .5; });
+    cv.addEventListener('pointerleave', () => { mx = my = 0; });
+    after(() => { started = true; });
+    const face = (x, cx, cy, r, col) => { x.save(); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); x.strokeStyle = 'rgba(0,0,0,.35)'; x.lineWidth = 2; x.stroke();
+      x.fillStyle = '#14110f'; x.beginPath(); x.arc(cx - r * .32, cy - r * .18, r * .13, 0, 7); x.arc(cx + r * .32, cy - r * .18, r * .13, 0, 7); x.fill();
+      x.strokeStyle = '#14110f'; x.lineWidth = Math.max(1.5, r * .12); x.beginPath(); x.arc(cx, cy + r * .08, r * .36, .25, Math.PI - .25); x.stroke(); x.restore(); };
+    loop(cv, (T, dt) => {
+      const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000;
+      const S = Math.min(w * .9, h * .95) / 100, k = .866, ox = w * .6 + mx * -14, oy = h * .52 + my * -10;
+      const B = 26, Hb = 21, P = (a, b, c) => [ox + (a - b) * k * S, oy + (a + b) * .5 * S - c * S];
+      const floorY = P(B, B, 0)[1];
+      x.strokeStyle = INK; x.lineWidth = 1.6; x.lineJoin = 'round'; x.lineCap = 'round';
+      // floor
+      x.save(); x.globalAlpha = .25; x.beginPath(); x.moveTo(w * .02, floorY); x.lineTo(w * .98, floorY); x.stroke(); x.restore();
+      // the chute and the memecoins sliding down it into the box
+      const c0 = [w * .04, floorY - S * 44], c1 = P(0, B * .55, Hb + 2);
+      x.save(); x.globalAlpha = .85; x.beginPath(); x.moveTo(c0[0], c0[1]); x.lineTo(c1[0], c1[1]); x.moveTo(c0[0], c0[1] + 11); x.lineTo(c1[0] - 4, c1[1] + 11); x.stroke();
+      for (const lx of [.2, .5]) { const p = [c0[0] + (c1[0] - c0[0]) * lx, c0[1] + 11 + (c1[1] - c0[1]) * lx]; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[0], floorY); x.stroke(); } x.restore();
+      x.save(); x.font = '500 10.5px JB'; x.fillStyle = SAGE; x.letterSpacing = '2px'; x.fillText('TRADING FEES', c0[0], c0[1] - 34); x.globalAlpha = .5; x.beginPath(); x.moveTo(c0[0], c0[1] - 27); x.lineTo(c0[0] + 92, c0[1] - 27); x.stroke(); x.restore();
+      if (started && t - tCoin > .55) { tCoin = t; coins.push({ u: 0, col: COLS[(Math.random() * COLS.length) | 0] }); }
+      coins = coins.filter(c => (c.u += dt * .42) < 1.08);
+      // back flaps and the opening
+      const back = [[P(0, 0, Hb), P(0, B, Hb), P(-4, B, Hb + 10), P(-4, 0, Hb + 10)], [P(0, 0, Hb), P(B, 0, Hb), P(B, -4, Hb + 10), P(0, -4, Hb + 10)]];
+      // the box is the ANY mark: sage flaps, a dark mouth, cream and sage walls
+      const DK = '#0f1311'; x.save(); x.strokeStyle = DK; x.lineWidth = 2;
+      back.forEach((q, j) => { x.fillStyle = j ? '#b9cbbd' : '#8fa595'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
+      x.fillStyle = '#070908'; x.beginPath(); [P(0, 0, Hb), P(B, 0, Hb), P(B, B, Hb), P(0, B, Hb)].forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); x.restore();
+      // things burst out of the mouth, fly an arc and land on the pile
+      const mouth = P(B / 2, B / 2, Hb);
+      if (started && t - tSpawn > .42) { tSpawn = t; const side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (.25 + Math.random() * .55);
+        const sp = S * (34 + Math.random() * 16); flying.push({ k: KEYS[(Math.random() * KEYS.length) | 0], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.25, r: 0, vr: (Math.random() - .5) * 5, s: S * (7 + Math.random() * 3) }); }
+      for (const f of flying) { f.vy += S * 62 * dt; f.x += f.vx * dt; f.y += f.vy * dt; f.r += f.vr * dt;
+        const land = floorY - f.s * .38 - pileHeight(f.x) ; if (f.vy > 0 && f.y >= land) { f.y = land; pile.push({ ...f, born: t }); f.dead = true; } }
+      while (burstN > 0) { burstN--; const side = Math.random() < .5 ? -1 : 1, a = -Math.PI / 2 + side * (.12 + Math.random() * .7), sp = S * (40 + Math.random() * 22);
+        flying.push({ k: KEYS[(Math.random() * KEYS.length) | 0], x: mouth[0], y: mouth[1] - S * 2, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 1.3, r: 0, vr: (Math.random() - .5) * 6, s: S * (7 + Math.random() * 3) }); }
+      flying = flying.filter(f => !f.dead && f.x > -40 && f.x < w + 40);
+      if (pile.length > 46) pile.shift();
+      function pileHeight(xx) { let hgt = 0; for (const p of pile) if (Math.abs(p.x - xx) < p.s * .6) hgt = Math.max(hgt, floorY - p.y + p.s * .2); return hgt; }
+      for (const p of pile) { const age = t - p.born, a = pile.length > 40 && p === pile[0] ? .4 : 1; x.globalAlpha = a; ANYI.draw(x, p.k, p.x, p.y, p.s, { rot: p.r }); x.globalAlpha = 1; }
+      // the front walls (cut in the ground colour so the coins vanish inside), the * on the left face
+      const fr = [[P(0, B, Hb), P(B, B, Hb), P(B, B, 0), P(0, B, 0)], [P(B, B, Hb), P(B, 0, Hb), P(B, 0, 0), P(B, B, 0)]];
+      // coins sliding in are drawn before the walls, so the box swallows them
+      for (const c of coins) { const u = Math.min(1, c.u), cx = c0[0] + (c1[0] - c0[0]) * u, cy = c0[1] - S * 2.2 + (c1[1] - c0[1]) * u + (c.u > 1 ? (c.u - 1) * S * 60 : 0); face(x, cx + 6, cy, S * 2.6, c.col); }
+      x.save(); x.strokeStyle = '#0f1311'; x.lineWidth = 2;
+      fr.forEach((q, j) => { x.fillStyle = j ? '#a9bfae' : '#f2f1ec'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
+      const fl = [[P(0, B, Hb), P(B, B, Hb), P(B, B + 6, Hb + 1), P(0, B + 6, Hb + 1)], [P(B, 0, Hb), P(B, B, Hb), P(B + 6, B, Hb + 1), P(B + 6, 0, Hb + 1)]];
+      fl.forEach((q, j) => { x.fillStyle = j ? '#8fa595' : '#dcdad1'; x.beginPath(); q.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.closePath(); x.fill(); x.stroke(); });
+      const s0 = P(B * .5, B, Hb * .45); x.translate(...s0); x.transform(k, .5, 0, 1, 0, 0); ANYI.star(x, 0, 0, S * 4, 2.6, '#0f1311'); x.restore();
+      for (const f of flying) ANYI.draw(x, f.k, f.x, f.y, f.s, { rot: f.r });
+      labels = labels.filter(l => (l.age += dt) < 2.4);
+      for (const l of labels) { const a = Math.min(1, l.age * 4) * (1 - Math.max(0, l.age - 1.8) / .6), yy = mouth[1] - S * 22 - l.age * S * 7; x.save(); x.globalAlpha = Math.max(0, a); x.font = '600 13px JB'; const tw = x.measureText(l.text).width, lx = Math.min(w - tw / 2 - 16, Math.max(tw / 2 + 16, mouth[0]));
+        x.fillStyle = '#e3c06a'; x.beginPath(); x.roundRect(lx - tw / 2 - 13, yy - 16, tw + 26, 31, 16); x.fill(); x.fillStyle = '#0f1311'; x.textAlign = 'center'; x.fillText(l.text, lx, yy + 4.5); x.restore(); }
+      // speed ticks round the mouth
+      x.save(); x.globalAlpha = .5; for (let i = 0; i < 7; i++) { const a = -Math.PI / 2 + (i - 3) * .34 + Math.sin(t * 3 + i) * .03, r0 = S * 15, r1 = S * (18 + Math.sin(t * 6 + i * 1.7) * 1.2);
+        x.beginPath(); x.moveTo(mouth[0] + Math.cos(a) * r0, mouth[1] - S * 3 + Math.sin(a) * r0 * .7); x.lineTo(mouth[0] + Math.cos(a) * r1, mouth[1] - S * 3 + Math.sin(a) * r1 * .7); x.stroke(); } x.restore();
+    }); })();
+
+  // ---------------------------------------------------------------- tickers: everything with its live price
+  onCatalog(c => { if (!c) return; const row = (el, list) => { const html = list.filter(t => t.price != null).map(t => `<a class="it" href="/thing?id=${t.id}">${ANYI.el(t, 22).outerHTML}<b>${esc(t.name)}</b><em>${px(t.price)}</em><span>/ ${esc(per(t))}</span></a>`).join(''); el.innerHTML = html + html; };
+    const a = ['eggs', 'gold', 'tsla', 'coffee', 'nvda', 'gas', 'bacon', 'aapl', 'milk', 'spy', 'bananas', 'mstr', 'power', 'cheese', 'hood', 'beef', 'gld', 'rice'].map(id => c.by[id]).filter(Boolean);
+    const b = ['eur', 'jpy', 'btc', 'gbp', 'bonk', 'chf', 'wif', 'try', 'eth', 'inr', 'popcat', 'brl', 'jup', 'ngn', 'fartcoin', 'krw', 'trump', 'mxn'].map(id => c.by[id]).filter(Boolean);
+    const r1 = $('#t1 .run'), r2 = $('#t2 .run'); if (r1 && !r1.dataset.on) { r1.dataset.on = 1; row(r1, a); row(r2, b); } });
+
+  // ---------------------------------------------------------------- the four stations
+  const ST = {
+    type(x, w, h, t) { const bw = w * .92, bx = (w - bw) / 2, by = h * .14, words = ['eggs', 'gold', 'the yen', 'BONK'], i = Math.floor(t / 2.4) % words.length, u = (t % 2.4) / 2.4, wd = words[i], n = Math.min(wd.length, Math.floor(u * 10));
+      x.fillStyle = '#0a0d0c'; x.strokeStyle = 'rgba(242,241,236,.2)'; x.lineWidth = 1.2; x.beginPath(); x.roundRect(bx, by, bw, 40, 20); x.fill(); x.stroke();
+      x.font = '500 11px JB'; x.fillStyle = SAGE; x.fillText('PAIR IT TO', bx + 16, by + 24); x.font = '500 16px IN'; x.fillStyle = INK; x.fillText(wd.slice(0, n), bx + 104, by + 26);
+      if ((t * 2 | 0) % 2) x.fillRect(bx + 106 + x.measureText(wd.slice(0, n)).width, by + 12, 2, 18);
+      if (u > .55) { const a = clamp((u - .55) * 5); x.globalAlpha = a; x.fillStyle = '#1b221e'; x.beginPath(); x.roundRect(bx, by + 50 + (1 - a) * 6, bw, 46, 14); x.fill();
+        ANYI.draw(x, ['egg', 'gold', 'note', 'coin'][i], bx + 24, by + 73 + (1 - a) * 6, 26, { sym: '¥', color: '#d99a46' }); x.font = '600 13px IN'; x.fillStyle = INK; x.fillText(['Eggs', 'Gold', 'Japanese Yen', 'BONK'][i], bx + 46, by + 70 + (1 - a) * 6);
+        x.font = '500 10px JB'; x.fillStyle = SAGE; x.fillText(['DOZENS', 'GRAMS', 'JPY', 'BONK'][i], bx + 46, by + 85 + (1 - a) * 6); x.globalAlpha = 1; } },
+    stamp(x, w, h, t) { const u = (t % 3) / 3, cx = w / 2, cy = h * .52, cw = w * .62, ch = 76;
+      x.fillStyle = '#1b221e'; x.strokeStyle = 'rgba(242,241,236,.2)'; x.lineWidth = 1.2; x.beginPath(); x.roundRect(cx - cw / 2, cy - ch / 2, cw, ch, 14); x.fill(); x.stroke();
+      ANYI.draw(x, 'coin', cx - cw / 2 + 32, cy, 40, { color: '#f2c94c', letter: '$E' }); x.font = '600 14px SG'; x.fillStyle = INK; x.fillText('$EGGS', cx - cw / 2 + 58, cy - 4); x.font = '500 10px JB'; x.fillStyle = SAGE; x.fillText('ONE SIGNATURE', cx - cw / 2 + 58, cy + 12);
+      // the tag on a string
+      x.strokeStyle = 'rgba(242,241,236,.4)'; x.beginPath(); x.moveTo(cx + cw / 2 - 8, cy - ch / 2 + 10); x.quadraticCurveTo(cx + cw / 2 + 14, cy - ch / 2 - 10, cx + cw / 2 + 18, cy - ch / 2 - 24); x.stroke(); ANYI.draw(x, 'egg', cx + cw / 2 + 20, cy - ch / 2 - 36, 26);
+      const s = u < .3 ? 0 : u < .42 ? (u - .3) / .12 : 1, sc = u < .42 ? 2.2 - 1.2 * ease(s) : 1 + .08 * Math.max(0, 1 - (u - .42) * 8);
+      if (u > .3) { x.save(); x.translate(cx + 22, cy + 2); x.rotate(-.18); x.scale(sc, sc); x.globalAlpha = clamp((u - .3) * 8) * (u > .9 ? 1 - (u - .9) * 10 : 1); x.strokeStyle = GOLD; x.lineWidth = 2.2; x.beginPath(); x.roundRect(-44, -15, 88, 30, 6); x.stroke(); x.font = '700 14px JB'; x.fillStyle = GOLD; x.textAlign = 'center'; x.textBaseline = 'middle'; x.letterSpacing = '3px'; x.fillText('PAIRED', 2, 1); x.restore(); } },
+    fees(x, w, h, t) { const bx = w / 2, by = h * .78, cols = ['#f2c94c', '#f28ab2', '#7cc7f2', '#a7e07a'];
+      x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx - 34, by - 26); x.lineTo(bx - 34, by + 14); x.lineTo(bx + 34, by + 14); x.lineTo(bx + 34, by - 26); x.stroke();
+      ANYI.star(x, bx, by - 4, 9, 2, INK);
+      for (let i = 0; i < 4; i++) { const p = ((t * .55 + i / 4) % 1), cx = w * .18 + i * w * .21, cy = h * .12 + Math.sin(t * 2 + i) * 4; x.save(); x.fillStyle = cols[i]; x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fill(); x.restore();
+        const fx = cx + (bx - cx) * ease(p), fy = cy + 18 + (by - 34 - cy - 18) * p * p; x.globalAlpha = 1 - clamp((p - .85) * 7); x.fillStyle = GOLD; x.beginPath(); x.arc(fx, fy, 3.2, 0, 7); x.fill(); x.globalAlpha = 1; }
+      x.font = '600 12px JB'; x.fillStyle = GOLD; x.textAlign = 'center'; x.fillText('1%', bx, by + 34); x.textAlign = 'left'; },
+    pile(x, w, h, t) { const u = (t % 5) / 5, n = Math.floor(ease(u * 1.25) * 14), base = h * .86, keys = ['egg', 'egg', 'egg', 'egg', 'egg', 'egg', 'egg'];
+      x.strokeStyle = 'rgba(242,241,236,.25)'; x.beginPath(); x.moveTo(w * .1, base + 12); x.lineTo(w * .9, base + 12); x.stroke();
+      for (let i = 0; i < n; i++) { const row = [0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3][i], col = [0, 1, 2, 3, 4, 0, 1, 2, 3, 0, 1, 2, 0, 1][i], cnt = [5, 4, 3, 2][row];
+        const cx = w / 2 + (col - (cnt - 1) / 2) * 26, cy = base - row * 24; ANYI.draw(x, keys[i % keys.length], cx, cy, 26); }
+      x.font = '600 20px SG'; x.fillStyle = INK; x.textAlign = 'center'; x.fillText(`${Math.round(ease(u * 1.25) * 3104).toLocaleString('en-US')} dozen`, w / 2, h * .2); x.font = '500 10px JB'; x.fillStyle = SAGE; x.fillText('COUNTED AT THE LIVE PRICE · EXAMPLE', w / 2, h * .2 + 18); x.textAlign = 'left'; },
+  };
+  $$('canvas[data-st]').forEach(cv => { const f = ST[cv.dataset.st]; loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); f(x, w, h, T / 1000); }); });
+
+  // ---------------------------------------------------------------- what one SOL buys: live, with count-ups
+  (() => { const grid = $('#uGrid'); if (!grid) return; const SETS = { mix: ['eggs', 'gold', 'tsla', 'jpy', 'coffee', 'bonk', 'gas', 'btc'], everyday: ['eggs', 'milk', 'coffee', 'bread', 'bananas', 'bacon', 'gas', 'power'], money: ['eur', 'jpy', 'gbp', 'try', 'inr', 'ngn', 'krw', 'brl'], stocks: ['tsla', 'nvda', 'aapl', 'msft', 'amzn', 'meta', 'spy', 'mstr'], crypto: ['btc', 'eth', 'bonk', 'wif', 'popcat', 'fartcoin', 'jup', 'trump'], energy: ['wti', 'brent', 'natgas', 'gas', 'diesel', 'jetfuel', 'power', 'uranium'], farm: ['cocoa', 'arabica', 'wheat', 'corn', 'cattle', 'salmon', 'cotton', 'oliveoil'], life: ['house', 'work', 'income', 'gold', 'eggs', 'beer', 'coffee', 'wine'] };
+    let set = 'mix', shown = {}; const amt = $('#uAmt'), rng = $('#uRng');
+    const fromR = v => +(Math.pow(10, -1 + 3 * v / 100)).toPrecision(2), toR = s => clamp((Math.log10(s) + 1) / 3) * 100;
+    rng.oninput = () => { amt.value = fromR(+rng.value); draw(); }; amt.oninput = () => { const s = +amt.value; if (s > 0) rng.value = toR(s); draw(); };
+    $('#uSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; set = b.dataset.c; $$('#uSeg button').forEach(z => z.classList.toggle('on', z === b)); grid.innerHTML = ''; shown = {}; draw(); };
+    function draw() { const c = catalog.last; if (!c) return; const sol = c.sol.price, s = Math.max(0, +amt.value || 0); $('#uUsd').textContent = sol ? `${usd(s * sol)} · SOL ${usd(sol)} on Jupiter` : 'SOL price unavailable';
+      const list = SETS[set].map(id => c.by[id]).filter(Boolean);
+      if (!grid.children.length) grid.innerHTML = list.map((t, i) => `<a class="card ucell rv vis" href="/thing?id=${t.id}" data-id="${t.id}"><div class="top"><span class="ic"></span><span class="unit ${t.held ? 'held' : 'counted'}">${t.held ? 'held' : 'counted'}</span></div><b>—</b><small>${esc(label(t))}</small><span class="pr">${px(t.price)} per ${esc(per(t))}</span></a>`).join('');
+      list.forEach(t => { const el = grid.querySelector(`[data-id="${t.id}"]`); if (!el) return; const ic = el.querySelector('.ic'); if (!ic.firstChild) ic.append(ANYI.el(t, 34));
+        const v = sol && t.price ? s * sol / t.price : null, b = el.querySelector('b'); if (v == null) { b.textContent = '—'; return; }
+        const from = shown[t.id] ?? 0; shown[t.id] = v; if (RM) { b.textContent = qty(v); return; } const t0 = performance.now(); const step = T => { const u = ease((T - t0) / 650); b.textContent = qty(from + (v - from) * u); if (u < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
+    onCatalog(c => { catalog.last = c; const ch = $('#uChip'); if (!c) { ch.innerHTML = '<i class="d off"></i>Prices offline'; return; } ch.innerHTML = `<i class="d"></i>Live · ${c.count} things`; $('#uSrc').textContent = 'Sources: Jupiter · open.er-api.com · US BLS'; draw(); });
+  })();
+
+  // ---------------------------------------------------------------- the two lanes
+  const lane = (id, held) => { const cv = $(id); if (!cv) return; const keys = held ? ['coin', 'gold', 'chart', 'btc', 'note'] : ['egg', 'coffee', 'gas', 'note', 'banana'];
+    loop(cv, T => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, y = h * .5;
+      x.strokeStyle = 'rgba(242,241,236,.25)'; x.setLineDash([4, 6]); x.beginPath(); x.moveTo(w * .1, y); x.lineTo(w * .9, y); x.stroke(); x.setLineDash([]);
+      // SOL in
+      x.fillStyle = '#1b221e'; x.beginPath(); x.arc(w * .1, y, 22, 0, 7); x.fill(); x.font = '600 11px JB'; x.fillStyle = INK; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('SOL', w * .1, y);
+      // the middle station
+      const mx = w * .5; x.fillStyle = '#0a0d0c'; x.strokeStyle = held ? 'rgba(95,211,141,.5)' : 'rgba(227,192,106,.5)'; x.lineWidth = 1.4; x.beginPath(); x.roundRect(mx - 52, y - 18, 104, 36, 18); x.fill(); x.stroke();
+      x.fillStyle = held ? '#5fd38d' : GOLD; x.font = '600 10.5px JB'; x.fillText(held ? 'JUPITER SWAP' : 'USDC, SET ASIDE', mx, y + 1);
+      // the box at the end
+      const bx = w * .88; x.strokeStyle = INK; x.lineWidth = 1.5; x.beginPath(); x.moveTo(bx - 26, y - 20); x.lineTo(bx - 26, y + 22); x.lineTo(bx + 26, y + 22); x.lineTo(bx + 26, y - 20); x.stroke(); ANYI.star(x, bx, y + 2, 7, 1.8, INK);
+      // things travelling down the lane: SOL dots before the station, the thing after it
+      for (let i = 0; i < 4; i++) { const p = (t * .22 + i / 4) % 1, xx = w * .12 + (bx - w * .12) * p;
+        if (xx < mx - 54) { x.fillStyle = SAGE; x.beginPath(); x.arc(xx, y, 4, 0, 7); x.fill(); }
+        else if (xx > mx + 54) { const k = keys[i % keys.length]; ANYI.draw(x, k, xx, y - 4 - Math.sin(p * Math.PI) * 10, 24, { sym: '¥', color: '#d99a46' }); } }
+      if (!held) { x.font = '600 12px JB'; x.fillStyle = GOLD; x.fillText('= 3,104 dozen eggs', bx - 60, y + 48); x.font = '500 9.5px JB'; x.fillStyle = 'rgba(242,241,236,.45)'; x.fillText('EXAMPLE', bx - 60, y + 64); }
+      else { x.font = '600 12px JB'; x.fillStyle = '#5fd38d'; x.fillText('the real token', bx - 50, y + 48); }
+      x.textAlign = 'left'; x.textBaseline = 'alphabetic'; }); };
+  lane('#laneA', true); lane('#laneB', false);
+  onCatalog(c => { if (!c) return; const fill = (el, ids) => { if (el.dataset.on) return; el.dataset.on = 1; ids.map(id => c.by[id]).filter(Boolean).forEach(t => { const s = document.createElement('span'); s.append(ANYI.el(t, 22)); s.append(t.held ? t.held.symbol : t.name); el.append(s); }); };
+    fill($('#egA'), ['usd', 'eur', 'gold', 'tsla', 'btc', 'bonk']); fill($('#egB'), ['eggs', 'coffee', 'gas', 'jpy', 'bacon', 'power']); });
+
+  // ---------------------------------------------------------------- pair it to a coin: a small coin feeding a big one, and a real lookup
+  let target = null;
+  (() => { const cv = $('#pcCv'); if (!cv) return; const CYC = ['bonk', 'wif', 'popcat', 'jup']; let sparks = [], pulse = 0, ci = 0, tc = 0; const imgs = {};
+    const logo = t => { if (!t || !t.logo) return null; let i = imgs[t.logo]; if (!i) { i = imgs[t.logo] = new Image(); i.referrerPolicy = 'no-referrer'; i.src = t.logo; } return i.complete && i.naturalWidth ? i : null; };
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000, c = catalog.last;
+      // until you look one up, the big coin cycles through real ones from the shelf
+      if (!target && c && t - tc > 3.2) { tc = t; ci = (ci + 1) % CYC.length; }
+      const show = target || (c && c.by[CYC[ci]]) || null, bx = w * .5, by = h * .44, R = Math.min(w * .2, h * .22), ox = Math.min(w * .42, R * 2.7), oy = ox * .3;
+      x.save(); x.strokeStyle = 'rgba(242,241,236,.14)'; x.setLineDash([4, 6]); x.beginPath(); x.ellipse(bx, by, ox, oy, 0, 0, 7); x.stroke(); x.restore();
+      // three side-coins orbit it; the ones behind are drawn first
+      const side = [0, 1, 2].map(i => { const a = t * .45 + i * 2.094; return { i, a, x: bx + Math.cos(a) * ox, y: by + Math.sin(a) * oy, k: .72 + .28 * (Math.sin(a) + 1) / 2, front: Math.sin(a) > 0 }; });
+      const drawSide = s => { ANYI.draw(x, 'coin', s.x, s.y, R * .62 * s.k, { color: '#e3c06a' }); if (s.i === 0) { x.font = '500 10px JB'; x.fillStyle = SAGE; x.textAlign = 'center'; x.fillText('YOUR COIN', s.x, s.y + R * .5 * s.k + 4); } };
+      side.filter(s => !s.front).forEach(drawSide);
+      pulse = Math.max(0, pulse - dt * 2.5); const pr = R * (1 + pulse * .07);
+      x.save(); x.translate(bx, by); x.fillStyle = '#a8862f'; x.beginPath(); x.arc(4, 5, pr, 0, 7); x.fill(); x.fillStyle = '#1b221e'; x.beginPath(); x.arc(0, 0, pr, 0, 7); x.fill(); x.strokeStyle = `rgba(227,192,106,${.6 + pulse * .4})`; x.lineWidth = 3; x.stroke();
+      const im = logo(show); if (im) { x.save(); x.beginPath(); x.arc(0, 0, pr - 7, 0, 7); x.clip(); x.drawImage(im, -pr + 7, -pr + 7, (pr - 7) * 2, (pr - 7) * 2); x.restore(); }
+      else { const lbl = show ? '$' + String(show.unit || '').slice(0, 6).toUpperCase() : '$???'; x.font = `700 ${pr * (lbl.length > 5 ? .34 : .44)}px SG`; x.fillStyle = GOLD; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(lbl, 0, 2); x.textBaseline = 'alphabetic'; }
+      x.restore();
+      side.filter(s => s.front).forEach(drawSide);
+      // now and then a side-coin's round lands: a buy flies in and the big coin thumps
+      if (Math.random() < dt * 2.2) { const s = side[(Math.random() * 3) | 0]; sparks.push({ x0: s.x, y0: s.y, u: 0 }); }
+      sparks = sparks.filter(p => { p.u += dt * 1.5; if (p.u >= 1) { pulse = 1; return false; } const u = ease(p.u), xx = p.x0 + (bx - p.x0) * u, yy = p.y0 + (by - p.y0) * u - Math.sin(u * Math.PI) * 28;
+        x.globalAlpha = 1 - clamp((p.u - .75) * 4); x.fillStyle = '#5fd38d'; x.font = '600 10.5px JB'; x.textAlign = 'center'; x.fillText('+buy', xx, yy); x.globalAlpha = 1; return true; });
+      x.font = '500 10.5px JB'; x.fillStyle = SAGE; x.textAlign = 'center'; x.fillText(show ? 'EVERY ROUND BUYS $' + String(show.unit || '').toUpperCase() : 'EVERY ROUND BUYS IT', bx, Math.min(h - 18, by + oy + R + 34)); x.textAlign = 'left'; }); })();
+  async function look() { const q = $('#mintQ').value.trim(), out = $('#mintRes'); if (!q) return;
+    try { let t; if (A.MINT.test(q)) { out.innerHTML = '<div class="stat">Looking it up on Jupiter…</div>'; const r = await api('resolve', '&q=' + encodeURIComponent(q)); t = r.thing; if (r.ok === false) { out.innerHTML = `<div class="stat err">${esc(r.why)}</div>`; return; } }
+      else { const c = await catalog(); t = A.find(c, q, 1).find(x => x.held) || null; if (!t) { out.innerHTML = '<div class="stat err">Paste a token’s mint address, or try BONK, WIF or JUP.</div>'; return; } }
+      target = t; out.innerHTML = `<div class="tokrow">${ANYI.el(t, 40).outerHTML}<div><b>${esc(t.name)} · $${esc(t.unit)}</b><small>${px(t.price)} · every round of your coin would buy it</small></div><a class="btn sm gold" href="/launch?thing=${encodeURIComponent(t.id)}">Pair →</a></div>`;
+    } catch (e) { out.innerHTML = `<div class="stat err">${esc(e.message)}</div>`; } }
+  $('#mintGo').onclick = look; $('#mintQ').addEventListener('keydown', e => { if (e.key === 'Enter') look(); });
+
+  // ---------------------------------------------------------------- the shelves: each category, drifting slowly
+  onCatalog(c => { if (!c) return; const sh = $('#shelves'); if (sh.dataset.on) return; sh.dataset.on = 1;
+    $('#catLead').textContent = `${c.things.filter(t => t.price != null).length} things on nine shelves: groceries, energy, crops, metals, money, stocks, crypto, memecoins and a few big units of life, each priced from a public source. Plus any verified token on Solana.`;
+    const groups = ['everyday', 'energy', 'farm', 'money', 'stocks', 'memes', 'crypto', 'metals', 'life'];
+    const MAJ = ['usd', 'eur', 'jpy', 'gbp', 'chf', 'cny', 'inr', 'krw', 'brl', 'try', 'mxn', 'ngn', 'cad', 'aud', 'sgd', 'hkd', 'aed', 'zar', 'sek', 'thb', 'idr', 'php', 'vnd', 'ars'], mi = t => { const i = MAJ.indexOf(t.id); return i < 0 ? 99 : i; };
+    for (const g of groups) { const list = c.things.filter(t => t.cat === g && t.price != null).sort((a, b) => g === 'money' ? mi(a) - mi(b) : 0).slice(0, g === 'money' ? 24 : 30); if (!list.length) continue;
+      const el = document.createElement('div'); el.className = 'shelf rv';
+      el.innerHTML = `<div class="lab"><b>${esc(CATS[g])}</b><small>${c.things.filter(t => t.cat === g).length} things · ${['everyday', 'energy', 'farm', 'life'].includes(g) ? 'counted' : g === 'money' || g === 'metals' ? 'held or counted' : 'held for real'}</small></div><div class="row"></div><div class="board"></div>`;
+      const row = $('.row', el); for (const t of [...list, ...list]) { const a = document.createElement('a'); a.className = 'card item'; a.href = '/thing?id=' + t.id; a.innerHTML = '<i class="hole"></i>'; a.append(ANYI.el(t, 46)); a.insertAdjacentHTML('beforeend', `<b>${esc(t.name)}</b><small>${px(t.price)} / ${esc(per(t))}</small>`); row.append(a); }
+      sh.append(el); A.reveal(sh);
+      if (!RM) { let hover = false, pos = 0; row.addEventListener('pointerenter', () => hover = true); row.addEventListener('pointerleave', () => hover = false); row.addEventListener('touchstart', () => hover = true, { passive: true });
+        const dir = groups.indexOf(g) % 2 ? -1 : 1; let lastT = 0; const go = T => { const dt = lastT ? Math.min(.05, (T - lastT) / 1000) : 0; lastT = T; if (!hover && !document.hidden) { pos += dt * 22 * dir; const half = row.scrollWidth / 2; if (pos > half) pos -= half; if (pos < 0) pos += half; row.scrollLeft = pos; } else pos = row.scrollLeft; requestAnimationFrame(go); };
+        if (dir < 0) pos = row.scrollWidth / 4; requestAnimationFrame(go); } } });
+
+  // ---------------------------------------------------------------- the warehouse board: real coins, or an honest empty floor
+  Promise.all([api('coins').catch(() => null), api('history').catch(() => ({ rows: [] })), catalog().catch(() => null)]).then(([cs, h, c]) => {
+    const ch = $('#whChip'), el = $('#whBoard');
+    if (!cs) { ch.innerHTML = '<i class="d off"></i>Offline'; el.innerHTML = '<div class="empty"><b>The warehouse is offline.</b>Couldn’t reach LaunchLab just now. <a href="" style="text-decoration:underline">Try again ↻</a></div>'; return; }
+    if (!cs.open) { ch.innerHTML = '<i class="d off"></i>Opens soon'; A.floor(el, c); el.insertAdjacentHTML('beforeend', '<div class="floorcap"><span><b>Every box is empty.</b> ANY isn’t taking launches yet. The first pile could be yours.</span><a class="btn gold sm" href="/launch">See the launcher →</a></div>'); return; }
+    ch.innerHTML = `<i class="d"></i>${cs.coins.length} coin${cs.coins.length === 1 ? '' : 's'}`;
+    if (!cs.coins.length) { el.innerHTML = '<div class="empty"><b>No coins yet.</b>The first pile could be yours.<div style="margin-top:16px"><a class="btn gold sm" href="/launch">Launch the first →</a></div></div>'; return; }
+    const sum = {}; for (const r of h.rows || []) { const s = sum[r.mint] || (sum[r.mint] = { usd: 0, amt: 0, token: r.token }); s.usd += r.usd; s.amt += r.amount; }
+    el.innerHTML = `<div class="wh2">${cs.coins.slice(0, 12).map(k => { const t = c && c.by[k.thing], s = sum[k.mint]; const pile = s ? (s.token === 'USDC' && t && t.price && k.thing !== 'usd' ? `${qty(s.usd / t.price)} ${esc(label(t))}` : `${qty(s.amt)} ${esc(s.token)}`) : 'first round pending';
+      return `<a class="card cc rv" href="/coin?m=${k.mint}"><img class="pic" src="${esc(k.image || '/fav-180.png')}" alt="" loading="lazy" onerror="this.src='/fav-180.png'"><div><b>$${esc(k.symbol)}</b><small>${esc(k.name)} · paired to ${esc(t ? t.name : k.thing)}</small></div><div class="pile">✱ ${pile}</div><div class="bar2"><i style="width:${Math.min(100, k.progress || 0)}%"></i></div></a>`; }).join('')}</div>`; A.reveal(el); });
+
+  // ---------------------------------------------------------------- receipts: the tag and the pad, from the config
+  config().then(cf => { if (cf.mint) { const m = cf.mint, el = $('#caPill'); el.classList.remove('hide'); $('#caTxt').textContent = m; $('#caTxt').title = m;
+      $('#caTrade').href = 'https://jup.ag/swap/SOL-' + m; $('#caChart').href = 'https://dexscreener.com/solana/' + m; $('#caCopy').onclick = () => navigator.clipboard.writeText(m).then(() => A.toast('$ANY contract address copied')); }
+    if (cf.tag) { $('#vTag').textContent = short(cf.tag); $('#vScan').href = 'https://solscan.io/account/' + cf.tag; } if (cf.pad) $('#vPad').textContent = short(cf.pad); if (cf.reserve) $('#vPile').textContent = short(cf.reserve); });
+
+  // ---------------------------------------------------------------- the math: volume in, 1% to the pile, things falling onto it
+  (() => { const cv = $('#mCv'); if (!cv) return; const PICK = ['eggs', 'gold', 'jpy', 'tsla', 'bonk', 'coffee', 'gas', 'btc'];
+    const S = { t: null, v: 0, units: 0, shown: 0, from: 0, t0: 0, objs: [], want: 0 };
+    const vol = r => { const v = Math.pow(10, 4 + 3 * r); const m = Math.pow(10, Math.floor(Math.log10(v)) - 1); return Math.round(v / m) * m; };
+    const money = v => v >= 1e6 ? '$' + (+(v / 1e6).toFixed(2)) + 'M' : v >= 1e3 ? '$' + (+(v / 1e3).toFixed(1)) + 'K' : '$' + Math.round(v);
+    const n = u => u > 0 ? Math.max(1, Math.min(84, Math.round(Math.log10(1 + u) * 13))) : 0;
+    function calc() { const t = S.t, c = catalog.last; if (!t || !c) return; const v = vol(+$('#mRng').value / 1000), fee = v * .01, u = t.price ? fee / t.price : 0;
+      $('#mVol').textContent = money(v); S.from = S.shown; S.units = u; S.t0 = performance.now(); S.want = n(u);
+      $('#mUnit').textContent = label(t); $('#mKick').textContent = t.held ? 'Its pile · held for real' : 'Its pile · counted';
+      $('#mEq').innerHTML = `<b>${usd(v, 0)}</b> traded on the curve<br>× 1% = <b class="g">${usd(fee, fee < 100 ? 2 : 0)}</b> to the pile<br>÷ ${px(t.price)} per ${esc(per(t))}<br>= <b>${qty(u)} ${esc(label(t))}</b><br><span class="s">${t.held ? 'bought for real as ' + esc(t.held.symbol) : 'USDC set aside, counted at the live price'}</span>`; }
+    function pick(id) { const c = catalog.last; if (!c || !c.by[id]) return; if (S.t && S.t.id !== id) S.objs.forEach(o => { o.gone = true; o.vy = -120 - Math.random() * 160; }); S.t = c.by[id]; $$('#mPick button').forEach(b => b.classList.toggle('on', b.dataset.id === id)); calc(); }
+    onCatalog(c => { if (!c) return; catalog.last = catalog.last || c; const box = $('#mPick'); if (box.children.length) return;
+      for (const id of PICK) { const t = c.by[id]; if (!t) continue; const b = document.createElement('button'); b.type = 'button'; b.dataset.id = id; b.append(ANYI.el(t, 24)); b.append(t.cat === 'money' ? 'The yen' : t.name); b.onclick = () => pick(id); box.append(b); }
+      pick('eggs'); });
+    $('#mRng').addEventListener('input', calc);
+    // slots: a pyramid on the shelf, filled bottom-up from the middle
+    const slots = (w, h, s, k) => { const out = [], base = h - 46, per = Math.max(3, Math.floor((w - 60) / (s * .9))), b = Math.min(per, Math.ceil((Math.sqrt(8 * k + 1) - 1) / 2) + 1); let row = 0, left = k;
+      while (left > 0) { const cnt = Math.min(left, Math.max(1, b - row)); for (let i = 0; i < cnt; i++) { const j = out.length, jx = Math.sin(j * 12.9898) * s * .07; out.push([w / 2 + (i - (cnt - 1) / 2) * s * .9 + jx, base - row * s * .74]); } left -= cnt; row++; } return out; };
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = S.t; if (!t) return;
+      // the number counts toward the target
+      const k = Math.min(1, (performance.now() - S.t0) / 700), e = 1 - Math.pow(1 - k, 3); S.shown = S.from + (S.units - S.from) * e; $('#mOut').textContent = qty(S.shown);
+      const s = Math.max(22, Math.min(40, w / 16)), live = S.objs.filter(o => !o.gone);
+      while (live.length < S.want) { const o = { k: t.icon || 'coin', opt: { sym: t.sym, color: t.color, letter: (t.icon || 'coin') === 'coin' ? (t.unit || '').slice(0, 3) : null }, x: w / 2 + (Math.random() - .5) * w * .5, y: -40 - Math.random() * 160, vy: 0, r: (Math.random() - .5) * 2, vr: (Math.random() - .5) * 3, land: false }; S.objs.push(o); live.push(o); }
+      while (live.length > S.want) { const o = live.pop(); o.gone = true; o.vy = -160 - Math.random() * 120; }
+      const sl = slots(w, h, s, live.length);
+      // the shelf
+      x.strokeStyle = 'rgba(242,241,236,.22)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(30, h - 46 + s * .45); x.lineTo(w - 30, h - 46 + s * .45); x.stroke();
+      x.fillStyle = 'rgba(242,241,236,.04)'; x.fillRect(30, h - 46 + s * .45, w - 60, 10);
+      live.forEach((o, i) => { const [tx, ty] = sl[i]; if (!o.land) { o.vy += 1400 * dt; o.y += o.vy * dt; o.x += (tx - o.x) * Math.min(1, dt * 4); o.r += o.vr * dt; if (o.y >= ty) { o.y = ty; o.land = true; o.vy = 0; o.bounce = 1; } }
+        else { o.x += (tx - o.x) * Math.min(1, dt * 8); o.y += (ty - o.y) * Math.min(1, dt * 8); o.r *= Math.pow(.02, dt); if (o.bounce > 0) o.bounce = Math.max(0, o.bounce - dt * 4); }
+        ANYI.draw(x, o.k, o.x, o.y - (o.bounce ? Math.sin(o.bounce * Math.PI) * 6 : 0), s, { ...o.opt, rot: o.r * .15 }); });
+      S.objs = S.objs.filter(o => { if (!o.gone) return true; o.vy += 300 * dt; o.y += o.vy * dt; o.a = (o.a ?? 1) - dt * 2; if (o.a <= 0) return false; x.globalAlpha = Math.max(0, o.a); ANYI.draw(x, o.k, o.x, o.y, s, o.opt); x.globalAlpha = 1; return true; });
+      // the 1%: small gold coins dropping onto the top of the pile, one trade at a time
+      S.fees = S.fees || []; if (!RM && S.want && Math.random() < dt * 2.4) S.fees.push({ x: w / 2 + (Math.random() - .5) * s * 3, y: -16, vy: 40 });
+      const top = sl.length ? Math.min(...sl.map(p => p[1])) - s * .6 : h - 60;
+      S.fees = S.fees.filter(f => { f.vy += 900 * dt; f.y += f.vy * dt; if (f.y > top) return false; ANYI.draw(x, 'coin', f.x, f.y, s * .5, { color: '#e3c06a' }); return true; });
+    }); })();
+
+  // ---------------------------------------------------------------- facts: real numbers about the mechanic, counted up once they show
+  (() => { const io = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; io.unobserve(e.target); const b = e.target, n = +b.dataset.n, suf = b.dataset.s || '', t0 = performance.now();
+      const paint = v => { b.innerHTML = Math.round(v).toLocaleString('en-US') + (suf ? `<em>${esc(suf.trim() === '%' ? '%' : suf)}</em>` : ''); };
+      b.dataset.done = 1; if (RM || !n) return paint(n); const step = T => { const k = Math.min(1, (T - t0) / 1400); paint(+b.dataset.n * ease(k)); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }), { threshold: .6 });
+    onCatalog(c => { const b = $('#fCount'); if (!c || !b) return; b.dataset.n = c.things.filter(t => t.price != null).length; if (b.dataset.done) b.innerHTML = Number(b.dataset.n).toLocaleString('en-US'); });
+    $$('.fact b[data-n]').forEach(b => io.observe(b)); })();
+
+  // ---------------------------------------------------------------- the exchange rate of everything: a balance scale with live prices on both pans
+  (() => { const cv = $('#scCv'); if (!cv) return; const SA = $('#scA'), SB = $('#scB'), S = { a: null, b: null, r: 1, ang: .35, vel: 0, t: 0, drop: 0 };
+    const POPS = ['tsla', 'eggs', 'gold', 'btc', 'coffee', 'jpy', 'bonk', 'gas', 'nvda', 'bacon', 'eur', 'wif', 'milk', 'spy', 'aapl', 'bananas', 'power', 'bread'];
+    const one = A.one;
+    function fill(c) { const ord = ['everyday', 'energy', 'farm', 'metals', 'life', 'stocks', 'crypto', 'memes', 'money'];
+      const html = ord.map(k => `<optgroup label="${esc(CATS[k])}">${c.things.filter(t => t.cat === k && t.price).sort((x, y) => x.name.localeCompare(y.name)).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</optgroup>`).join('');
+      SA.innerHTML = html; SB.innerHTML = html; }
+    function set(a, b) { const c = catalog.last; if (!c || !c.by[a] || !c.by[b] || a === b) return; S.a = c.by[a]; S.b = c.by[b]; SA.value = a; SB.value = b; S.r = S.a.price / S.b.price; S.vel = Math.min(4, S.vel + 3.4); S.drop = 0;
+      $('#scOut').innerHTML = `1 ${esc(one(S.a))} <em>=</em> ${qty(S.r)} ${esc(label(S.b))}`; $('#scSub').textContent = `${px(S.a.price)} per ${per(S.a)} · ${px(S.b.price)} per ${per(S.b)} · live`;
+      $('#scPost').href = 'https://x.com/intent/post?text=' + encodeURIComponent(`1 ${one(S.a)} = ${qty(S.r)} ${label(S.b)} right now.\n\nLaunch a coin. Pair it to anything.`) + '&url=' + encodeURIComponent(location.origin + '/?a=' + S.a.id + '&b=' + S.b.id + '#scale'); }
+    const rnd = () => { const p = POPS.filter(id => catalog.last && catalog.last.by[id] && catalog.last.by[id].price); const a = p[(Math.random() * p.length) | 0]; let b = a; while (b === a) b = p[(Math.random() * p.length) | 0]; set(a, b); };
+    onCatalog(c => { if (!c || SA.options.length) return; catalog.last = catalog.last || c; fill(c); const q = new URLSearchParams(location.search), qa = q.get('a'), qb = q.get('b'); if (qa && qb && c.by[qa] && c.by[qb] && qa !== qb) set(qa, qb); else set('tsla', 'eggs'); });
+    SA.onchange = () => { if (SA.value === S.b.id) { set(SA.value, S.a.id); } else set(SA.value, S.b.id); }; SB.onchange = () => { if (SB.value === S.a.id) set(S.b.id, SB.value); else set(S.a.id, SB.value); };
+    $('#scSw').onclick = () => S.a && set(S.b.id, S.a.id); $('#scRand').onclick = rnd;
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); if (!S.a) return; const t = T / 1000;
+      // a damped spring brings the beam level: equal value on both pans
+      S.vel += (-22 * S.ang - 3.6 * S.vel) * dt; S.ang = Math.max(-.42, Math.min(.42, S.ang + S.vel * dt)); S.drop = Math.min(1, S.drop + dt * 1.6); const ang = S.ang + Math.sin(t * 1.3) * .006;
+      const cx = w / 2, py = h * .2, L = Math.min(w * .36, 300), base = h - 16, sz = Math.min(64, w * .11);
+      // the stand
+      x.fillStyle = '#1b221e'; x.strokeStyle = 'rgba(242,241,236,.18)'; x.lineWidth = 1.5;
+      x.beginPath(); x.roundRect(cx - 70, base - 12, 140, 12, 6); x.fill(); x.stroke();
+      x.beginPath(); x.moveTo(cx - 9, base - 12); x.lineTo(cx - 5, py + 10); x.lineTo(cx + 5, py + 10); x.lineTo(cx + 9, base - 12); x.closePath(); x.fill(); x.stroke();
+      // the beam
+      const ex = Math.cos(ang) * L, ey = Math.sin(ang) * L, lx = cx - ex, ly = py - ey, rx = cx + ex, ry = py + ey;
+      x.strokeStyle = '#e3c06a'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(lx, ly); x.lineTo(rx, ry); x.stroke(); x.lineCap = 'butt';
+      x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(cx, py, 11, 0, 7); x.fill(); x.fillStyle = '#0f1311'; x.beginPath(); x.arc(cx, py, 4, 0, 7); x.fill();
+      // the pans hang straight down from the beam ends
+      const hang = h * .36, pan = (ex0, ey0, side) => { const pyy = ey0 + hang, pw = Math.min(150, w * .3);
+        x.strokeStyle = 'rgba(242,241,236,.35)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(ex0, ey0); x.lineTo(ex0 - pw * .42, pyy); x.moveTo(ex0, ey0); x.lineTo(ex0 + pw * .42, pyy); x.stroke();
+        x.fillStyle = '#212924'; x.strokeStyle = 'rgba(242,241,236,.3)'; x.beginPath(); x.moveTo(ex0 - pw / 2, pyy); x.quadraticCurveTo(ex0, pyy + 34, ex0 + pw / 2, pyy); x.closePath(); x.fill(); x.stroke();
+        x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(ex0, ey0, 4, 0, 7); x.fill(); return pyy; };
+      const lp = pan(lx, ly, -1), rp = pan(rx, ry, 1);
+      const da = { sym: S.a.sym, color: S.a.color, letter: (S.a.icon || 'coin') === 'coin' ? String(S.a.unit || '').slice(0, 3) : null }, db = { sym: S.b.sym, color: S.b.color, letter: (S.b.icon || 'coin') === 'coin' ? String(S.b.unit || '').slice(0, 3) : null };
+      // left: one of A. right: a heap of B (one object stands for many when the number is big)
+      const fallA = (1 - ease(S.drop)) * 120; ANYI.draw(x, S.a.icon || 'coin', lx, lp - sz * .42 - fallA, sz, { ...da, rot: Math.sin(t * 1.6) * .05 });
+      const n = S.r >= 1 ? Math.max(1, Math.min(15, Math.round(Math.log10(1 + S.r) * 4.5))) : 1, bs = S.r >= 1 ? sz * .62 : sz * Math.max(.38, Math.pow(S.r, .18) * .7);
+      let k = 0; for (let row = 0; k < n; row++) { const cnt = Math.max(1, 5 - row); for (let i = 0; i < cnt && k < n; i++, k++) { const d = Math.min(1, Math.max(0, S.drop * 1.6 - k * .06)); ANYI.draw(x, S.b.icon || 'coin', rx + (i - (cnt - 1) / 2) * bs * .86, rp - bs * .38 - row * bs * .66 - (1 - ease(d)) * 140, bs, { ...db, rot: (k % 3 - 1) * .12 }); } }
+      x.font = `500 ${w < 500 ? 10 : 11}px JB`; x.fillStyle = '#9aa59d'; x.textAlign = 'center'; const tl = '1 ' + one(S.a).toUpperCase(), tr = qty(S.r).toUpperCase() + ' ' + String(label(S.b)).toUpperCase(), cl = (tx, X) => { const hw = x.measureText(tx).width / 2 + 6; return Math.min(w - hw, Math.max(hw, X)); };
+      if (!window.ANYVIDEO) { x.fillText(tl, cl(tl, lx), lp + 46); x.fillText(tr, cl(tr, rx), rp + 46); } x.textAlign = 'left'; }); })();
+
+  // ---------------------------------------------------------------- follow the 1%: the steps scroll past, the stage plays the step you're on
+  (() => { const cv = $('#fCv'); if (!cv) return; const steps = $$('.fstep'), bar = $('#fBar'), S = { p: 0, tp: 0 };
+    const read = () => { const mid = innerHeight * .55; let p = 0; steps.forEach(s => { const r = s.getBoundingClientRect(); p += clamp((mid - r.top) / r.height); }); S.tp = Math.min(3.999, p); const on = Math.min(3, Math.floor(S.tp)); steps.forEach((s, i) => s.classList.toggle('on', i === on)); bar.style.width = (S.tp / 4 * 100).toFixed(1) + '%'; };
+    addEventListener('scroll', read, { passive: true }); addEventListener('resize', read); read();
+    const sol = { color: '#a9bfae', letter: 'SOL' }, gold = { color: '#e3c06a' };
+    const vis = (p, i) => clamp(1 - Math.max(0, i - p) / .18) * clamp(1 - Math.max(0, p - (i + 1)) / .18);
+    const label = (x, t, X, Y) => { x.font = '500 10.5px JB'; x.fillStyle = '#6c776f'; x.fillText(t, X, Y); };
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); const t = T / 1000; S.p += (S.tp - S.p) * Math.min(1, dt * 5); const p = S.p, cx = w / 2, cy = h / 2, u = i => clamp(p - i);
+      x.save(); x.font = '600 11px JB'; x.fillStyle = '#e3c06a'; x.fillText('STEP 0' + (Math.min(3, Math.floor(p)) + 1), 22, 30); x.fillStyle = '#6c776f'; x.fillText(['THE TRADE', 'THE 1%', 'THE ROUND', 'THE PILE'][Math.min(3, Math.floor(p))], 84, 30); x.restore();
+      // 0 · a trade climbs the curve
+      let a = vis(p, 0); if (a > 0) { x.save(); x.globalAlpha = a; const L = w * .12, R = w * .88, B = h * .78, Tp = h * .22, f = q => B - (B - Tp) * (q * q * .8 + q * .2), q0 = .28 + .3 * ease(u(0));
+        x.strokeStyle = 'rgba(242,241,236,.12)'; x.beginPath(); x.moveTo(L, B); x.lineTo(R, B); x.stroke();
+        x.setLineDash([3, 6]); x.strokeStyle = 'rgba(242,241,236,.22)'; x.beginPath(); for (let i = 0; i <= 60; i++) { const q = i / 60; i ? x.lineTo(L + (R - L) * q, f(q)) : x.moveTo(L, f(0)); } x.stroke(); x.setLineDash([]);
+        x.strokeStyle = '#e3c06a'; x.lineWidth = 2.5; x.beginPath(); for (let i = 0; i <= 60; i++) { const q = i / 60 * q0; i ? x.lineTo(L + (R - L) * q, f(q)) : x.moveTo(L, f(0)); } x.stroke(); x.lineWidth = 1;
+        const dx = L + (R - L) * q0, dy = f(q0); x.fillStyle = 'rgba(227,192,106,.22)'; x.beginPath(); x.arc(dx, dy, 10 + Math.sin(t * 5) * 3, 0, 7); x.fill(); x.fillStyle = '#e3c06a'; x.beginPath(); x.arc(dx, dy, 5, 0, 7); x.fill();
+        // SOL coins pour in from the left as the buy
+        for (let i = 0; i < 6; i++) { const k = (t * .7 + i / 6) % 1, sx = L - 30 + (dx - L + 30) * k, sy = B - 40 - Math.sin(k * Math.PI) * 60 + (dy - B + 40) * k * k; x.globalAlpha = a * Math.sin(k * Math.PI); ANYI.draw(x, 'coin', sx, sy, 26, sol); }
+        x.globalAlpha = a; x.fillStyle = '#5fd38d'; x.font = '600 13px JB'; x.fillText('BUY  2.00 SOL', dx + 16, dy - 14); label(x, 'YOUR COIN’S BONDING CURVE', L, B + 22); x.restore(); }
+      // 1 · one in a hundred lifts out and drops into the vault
+      a = vis(p, 1); if (a > 0) { x.save(); x.globalAlpha = a; const g = Math.min(w * .42, h * .62) / 10, gx = w * .3 - g * 5, gy = cy - g * 5, k = ease(u(1)), vx = w * .74, vy = cy + 10;
+        for (let i = 0; i < 100; i++) { const r = (i / 10) | 0, c = i % 10, X = gx + c * g + g / 2, Y = gy + r * g + g / 2; if (i === 34) continue; x.fillStyle = 'rgba(169,191,174,' + (.55 - k * .3) + ')'; x.beginPath(); x.arc(X, Y, g * .34, 0, 7); x.fill(); }
+        const sx = gx + 4 * g + g / 2, sy = gy + 3 * g + g / 2, hx = sx + (vx - sx) * k, hy = sy + (vy - 30 - sy) * k - Math.sin(k * Math.PI) * 80; ANYI.draw(x, 'coin', hx, hy, g * 1.1 + k * 10, gold);
+        // the vault
+        x.fillStyle = '#212924'; x.strokeStyle = 'rgba(242,241,236,.3)'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(vx - 62, vy - 48, 124, 110, 14); x.fill(); x.stroke();
+        x.strokeStyle = '#e3c06a'; x.beginPath(); x.arc(vx, vy + 6, 22, 0, 7); x.stroke(); for (let i = 0; i < 8; i++) { const an = i / 8 * 6.283 + t * .6; x.beginPath(); x.moveTo(vx + Math.cos(an) * 14, vy + 6 + Math.sin(an) * 14); x.lineTo(vx + Math.cos(an) * 20, vy + 6 + Math.sin(an) * 20); x.stroke(); }
+        x.fillStyle = '#070908'; x.fillRect(vx - 30, vy - 40, 60, 6); label(x, 'LAUNCHLAB VAULT', vx - 50, vy + 84); x.font = '600 13px JB'; x.fillStyle = '#e3c06a'; x.fillText('1 IN 100', gx, gy - 14); x.restore(); }
+      // 2 · the round: SOL through Jupiter, out the other side as the thing
+      a = vis(p, 2); if (a > 0) { x.save(); x.globalAlpha = a; const y = cy, L = w * .1, R = w * .9, mx = w / 2;
+        x.strokeStyle = 'rgba(242,241,236,.2)'; x.lineWidth = 2; x.beginPath(); x.moveTo(L, y - 26); x.lineTo(R, y - 26); x.moveTo(L, y + 26); x.lineTo(R, y + 26); x.stroke(); x.lineWidth = 1;
+        x.fillStyle = '#1b221e'; x.strokeStyle = '#e3c06a'; x.lineWidth = 1.5; x.beginPath(); x.roundRect(mx - 64, y - 52, 128, 104, 16); x.fill(); x.stroke(); x.lineWidth = 1;
+        x.font = '600 13px JB'; x.fillStyle = '#e3c06a'; x.textAlign = 'center'; x.fillText('JUPITER', mx, y + 4); x.font = '500 10px JB'; x.fillStyle = '#6c776f'; x.fillText('ONE SWAP PER THING', mx, y + 22); x.textAlign = 'left';
+        for (let i = 0; i < 7; i++) { const k = (t * .35 + i / 7) % 1, X = L + (R - L) * k; if (Math.abs(X - mx) < 70) continue; const before = X < mx; ANYI.draw(x, before ? 'coin' : 'egg', X, y, 30, before ? sol : {}); }
+        label(x, 'CLAIMED FROM THE VAULT', L, y + 56); x.textAlign = 'right'; label(x, 'EGGS: USDC, COUNTED IN DOZENS', R, y + 56); x.textAlign = 'left'; x.restore(); }
+      // 3 · the pile grows and the receipt prints
+      a = vis(p, 3); if (a > 0) { x.save(); x.globalAlpha = a; const k = ease(u(3)), base = h * .74, s = Math.min(34, w / 18), n = Math.round(6 + k * 22);
+        x.strokeStyle = 'rgba(242,241,236,.22)'; x.beginPath(); x.moveTo(w * .06, base + s * .5); x.lineTo(w * .62, base + s * .5); x.stroke();
+        const sm = w < 560; let c = 0; for (let row = 0; c < n; row++) { const cnt = Math.max(1, 8 - row); for (let i = 0; i < cnt && c < n; i++, c++) ANYI.draw(x, 'egg', w * (sm ? .27 : .34) + (i - (cnt - 1) / 2) * s * .9, base - row * s * .74, s); }
+        const pw = sm ? w * .4 : Math.min(190, w * .3), px0 = sm ? w * .56 : w * .7, py0 = h * .14, lines = ['ANY · RECEIPT', 'THING   eggs', 'SOL IN  0.020', 'TOKEN   USDC', 'PILE    +1 dozen', 'any:s:eggs:…'], shown = Math.min(lines.length, Math.floor((t * 1.4) % (lines.length + 3)));
+        x.fillStyle = '#212924'; x.beginPath(); x.roundRect(px0 - 10, py0 - 16, pw + 20, 18, 8); x.fill();
+        const lh = sm ? 15 : 19, ph = 16 + shown * lh; x.fillStyle = '#f2f1ec'; x.fillRect(px0, py0, pw, ph); x.fillStyle = '#1c211e'; x.font = `600 ${sm ? 9 : 11}px JB`; for (let i = 0; i < shown; i++) x.fillText(lines[i], px0 + (sm ? 6 : 10), py0 + 17 + i * lh);
+        label(x, 'THE PILE WALLET · PUBLIC', w * .06, base + s * .5 + 24); x.restore(); }
+    }); })();
+
+  // ---------------------------------------------------------------- kinetic type: the things, huge, pushed sideways by the scroll
+  (() => { const rows = $$('.kr'); if (!rows.length) return; const W = ['EGGS', 'GOLD', 'THE YEN', 'TESLA', 'BONK', 'COFFEE', 'GASOLINE', 'BACON', 'BITCOIN', 'BANANAS', 'NVIDIA', 'THE EURO'];
+    rows.forEach((r, j) => { const list = j % 2 ? [...W].reverse() : W; const one = list.map((w0, i) => (i === 5 ? `<b>ANYTHING</b><i>✱</i>` : '') + `${w0}<i>✱</i>`).join(''); r.innerHTML = one + one; });
+    let raf = 0, t0 = performance.now(); const go = T => { raf = 0; rows.forEach(r => { const half = r.scrollWidth / 2, v = +r.dataset.v || 1, off = ((scrollY * .45 + (RM ? 0 : (T - t0) * .02)) * v) % half; r.style.transform = `translate3d(${v > 0 ? -off : off - half}px,0,0)`; }); if (!RM) raf = requestAnimationFrame(go); };
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { if (!raf) raf = requestAnimationFrame(go); } else { cancelAnimationFrame(raf); raf = 0; } }); $$('.kin').forEach(k => io.observe(k)); if (RM) addEventListener('scroll', () => go(performance.now()), { passive: true }); })();
+
+  // ---------------------------------------------------------------- the receipt printer: an example round, priced live, printing line by line
+  (() => { const paper = $('#rcp'); if (!paper) return; const IDS = ['eggs', 'gold', 'tsla', 'coffee', 'bonk', 'jpy', 'gas', 'btc']; let i = 0, busy = false;
+    const line = (a, b = '', cls = '') => `<div class="l ${cls}"><span>${esc(a)}</span><span>${esc(b)}</span></div>`;
+    async function print() { const c = catalog.last; if (!c || !c.sol.price || busy || document.hidden || !seen) return; busy = true; const t = c.by[IDS[i++ % IDS.length]]; if (!t || !t.price) { busy = false; return; }
+      const solIn = .5, usd0 = solIn * c.sol.price, units = usd0 / t.price, held = t.held && t.held.mint && t.cat !== 'everyday', tok = held ? t.held.symbol : 'USDC', amt = held ? units * ((t.held && t.held.per) || 1) : usd0;
+      const rows = ['<div class="c h">ANY · PILE RECEIPT</div>', '<div class="c">EXAMPLE · ROUND OF 0.5 SOL</div>', '<div class="r"></div>', line('THING', t.id), line('COIN', 'your coin'), line('SOL IN', solIn.toFixed(3)), line('USD', usd(usd0)), line(held ? 'BOUGHT' : 'SET ASIDE', `${qty(amt)} ${tok}`), line('PILE', `+${qty(units)} ${label(t)}`, 'tot'), '<div class="r"></div>',
+        `<div class="m">any:s:${esc(t.id)}:COIN_MINT:${Math.round(solIn * 1e9)}:${Math.round(usd0 * 100)}:VOL:${esc(tok)}:${qty(amt).replace(/,/g, '')}</div>`, '<div class="bars">' + Array.from({ length: 34 }, (_, k) => `<i style="width:${1 + ((k * 7) % 4)}px"></i>`).join('') + '</div>'];
+      paper.classList.remove('tear'); paper.innerHTML = ''; paper.style.maxHeight = '0px';
+      for (const r of rows) { paper.insertAdjacentHTML('beforeend', r); paper.style.maxHeight = paper.scrollHeight + 'px'; await sleep(RM ? 0 : 230); }
+      await sleep(2600); paper.classList.add('tear'); await sleep(600); busy = false; print(); }
+    let seen = false; const io = new IntersectionObserver(es => { seen = es[0].isIntersecting; if (seen && !busy) print(); }, { threshold: .3 }); io.observe(paper.parentElement);
+    onCatalog(c => { if (c) { catalog.last = catalog.last || c; if (seen && !busy) print(); } }); })();
+
+  // ---------------------------------------------------------------- the close: things raining slowly behind the question
+  (() => { const cv = $('#closeCv'); if (!cv) return; const KEYS = ANYI.keys.filter(k => k !== 'box' && k !== 'note'); let drops = [];
+    loop(cv, (T, dt) => { const [x, w, h] = fit(cv); x.clearRect(0, 0, w, h); if (drops.length < 26 && Math.random() < .2) drops.push({ k: KEYS[(Math.random() * KEYS.length) | 0], x: Math.random() * w, y: -40, v: 30 + Math.random() * 50, r: Math.random() * 6, vr: (Math.random() - .5) * 1.2, s: 24 + Math.random() * 30, a: .18 + Math.random() * .3 });
+      drops = drops.filter(d => (d.y += d.v * dt) < h + 60); for (const d of drops) { d.r += d.vr * dt; x.globalAlpha = d.a; ANYI.draw(x, d.k, d.x, d.y, d.s, { rot: d.r }); } x.globalAlpha = 1; }); })();
+})();
