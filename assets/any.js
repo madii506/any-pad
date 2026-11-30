@@ -194,6 +194,31 @@ window.A = (() => {
     requestAnimationFrame(step); }
   // a thin bar under the nav for how far down a long page you are
   if (document.body.dataset.page === 'docs') { const b = document.createElement('div'); b.className = 'readbar'; document.body.append(b); const f = () => { const m = document.documentElement.scrollHeight - innerHeight; b.style.transform = `scaleX(${m > 0 ? Math.min(1, scrollY / m) : 0})`; }; addEventListener('scroll', f, { passive: true }); f(); }
+  // numbers that roll: when a value changes, each changed digit slides in (from below when it went up, from above when it went down)
+  function roll(el, text, dir = 0) { if (!el) return; text = String(text); const old = el.dataset.rt != null ? el.dataset.rt : el.textContent; el.dataset.rt = text;
+    if (RM || old === text || !old || old === '—' || old === '…') { el.textContent = text; return; }
+    const n = Math.max(old.length, text.length), o = old.padStart(n, ' '), t = text.padStart(n, ' '); el.textContent = '';
+    for (let i = 0; i < n; i++) { const c = t[i]; if (c === ' ' && o[i] === ' ') continue; const s = document.createElement('span'); s.className = 'rl'; s.textContent = c === ' ' ? '' : c; el.append(s);
+      if (c !== o[i]) s.animate([{ transform: `translateY(${dir < 0 ? -.6 : .6}em)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 340 + i * 22, easing: 'cubic-bezier(.2,.9,.3,1.2)' }); }
+    clearTimeout(el._rl); el._rl = setTimeout(() => { if (el.dataset.rt === text) el.textContent = text; }, 1000); }
+  // a list that glides: re-render it, and every item that was already on screen slides from where it was; new ones rise in
+  function flipList(box, mutate, sel = ':scope > [data-k]') { if (RM || !box) { mutate(); return; } const before = new Map();
+    const key = el => el.dataset.k || el.dataset.id; for (const el of box.querySelectorAll(sel)) { const r = el.getBoundingClientRect(); if (r.bottom > -100 && r.top < innerHeight + 100) before.set(key(el), r); }
+    mutate(); let i = 0;
+    for (const el of box.querySelectorAll(sel)) { const r = el.getBoundingClientRect(); if (r.top > innerHeight + 100 || r.bottom < -100) continue; const b = before.get(key(el));
+      if (b) { const dx = b.left - r.left, dy = b.top - r.top; if (Math.abs(dx) + Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
+      else el.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: Math.min(i++ * 16, 420), easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); } }
+  // a number that counts up to its value once, the first time it is shown (fmt turns the running value into text)
+  function countTo(el, to, fmt, ms = 900) { if (!el) return; if (RM || to == null || !isFinite(to)) { el.textContent = fmt(to); return; } const t0 = performance.now();
+    const go = T => { const u = Math.min(1, (T - t0) / ms), e = 1 - Math.pow(1 - u, 4); el.textContent = fmt(to * e); if (u < 1) requestAnimationFrame(go); else el.textContent = fmt(to); }; requestAnimationFrame(go); }
+  // the app pages come in as you scroll: cards, notes and rows rise into place in a quick stagger (never on the home page, which has its own)
+  if (!RM && !document.body.classList.contains('home') && 'IntersectionObserver' in window) {
+    const SEL = 'main .ph > *, main .card:not(.ccard), main .gk > div, main .tli, main section > h2, main .docs h2';
+    const io = new IntersectionObserver(es => { let i = 0; for (const e of es) { if (!e.isIntersecting) continue; io.unobserve(e.target); const el = e.target; el.classList.remove('ri');
+      el.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: Math.min(i++ * 55, 330), easing: 'cubic-bezier(.2,.7,.2,1)', fill: 'backwards' }); } }, { rootMargin: '0px 0px -4% 0px' });
+    // anything already on screen when it is first seen stays put; only what is still below the fold waits to rise
+    const watch = () => document.querySelectorAll(SEL).forEach(el => { if (el.dataset.rise) return; el.dataset.rise = 1; const r = el.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0 && performance.now() > 1200) return; el.classList.add('ri'); io.observe(el); });
+    addEventListener('DOMContentLoaded', watch); setTimeout(watch, 400); setTimeout(watch, 1500); }
   // a burst of the thing's icons over the page: the moment a coin is launched
   function burst(t) { if (RM) return; const cv = document.createElement('canvas'); cv.id = 'burst'; document.body.append(cv); const d = Math.min(2, devicePixelRatio || 1), w = innerWidth, h = innerHeight;
     cv.width = w * d; cv.height = h * d; const x = cv.getContext('2d'); x.scale(d, d); if (t) ANYI.logoImg(t);
@@ -231,5 +256,5 @@ window.A = (() => {
   // a coin's default picture: the real logo in the ANY box for a token or a share (drawn by /api/pic), the picture in /img/p otherwise
   const pic = t => !t ? '/img/p/coins.png' : (t.logo && ['stocks', 'crypto', 'memes', 'coins'].includes(t.cat)) ? '/api/pic?id=' + encodeURIComponent(t.id) : '/img/p/' + (String(t.id).startsWith('m-') ? 'coins' : t.id) + '.png';
   const txLink = sig => `<a href="https://solscan.io/tx/${sig}" target="_blank" rel="noopener">${short(sig)} ↗</a>`;
-  return { $, $$, esc, short, sleep, RM, floor, burst, pic, one, api, usd, big, num, qty, px, label, per, ago, toast, CATS, catalog, onCatalog, find, pairBox, goPair, config, reveal, loop, fit, connect, signSend, txLink, WL, MINT };
+  return { roll, flipList, countTo, $, $$, esc, short, sleep, RM, floor, burst, pic, one, api, usd, big, num, qty, px, label, per, ago, toast, CATS, catalog, onCatalog, find, pairBox, goPair, config, reveal, loop, fit, connect, signSend, txLink, WL, MINT };
 })();

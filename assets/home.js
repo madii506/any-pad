@@ -697,6 +697,10 @@
         node.textContent = full.slice(0, n) + [...full.slice(n)].map(c => /[\s·]/.test(c) ? c : CH[(Math.random() * CH.length) | 0]).join(''); if (p < 1) requestAnimationFrame(go); else node.textContent = full; }; requestAnimationFrame(go); }), { threshold: .6 });
     $$('.sec .head .kick, .mvh .kick, .close .kick').forEach(k => io.observe(k)); })();
 
+  // ---------------------------------------------------------------- each band lights a gold line across its top the first time it comes into view
+  (() => { if (RM || !('IntersectionObserver' in window)) return; const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('lit'); io.unobserve(e.target); } }), { threshold: .18 });
+    $$('.sec.band').forEach(s => io.observe(s)); })();
+
   // ---------------------------------------------------------------- the main buttons lean toward the pointer when it comes close
   if (!RM && matchMedia('(hover: hover)').matches) { const MAG = $$('.srch .go, #cDice, .head .btn'); MAG.forEach(b => b.classList.add('mag'));
     addEventListener('pointermove', e => { for (const b of MAG) { const r = b.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) continue; const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy), reach = Math.max(90, r.width * .9);

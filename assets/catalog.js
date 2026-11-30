@@ -72,6 +72,9 @@
   const tileHTML = (t, i) => `<a class="wt" href="/thing?id=${t.id}" data-id="${t.id}" style="--i:${i}" aria-label="${esc(t.name)}">${icon(t, 44)}</a>`;
   let io = null;
   function draw() { const c = S.c; if (!c) return; const g = $('#cgrid'), L = S.list = filtered(); S.shown = 0;
+    // the grid glides: cards still on the shelf slide to their new places, new ones rise in
+    A.flipList(g, () => draw2(g, L), ':scope > [data-id]'); }
+  function draw2(g, L) {
     g.className = 'cgrid v-' + S.view; g.innerHTML = ''; $('#cmore').innerHTML = '';
     $$('#cview button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view)); $$('#ckind button').forEach(b => b.classList.toggle('on', b.dataset.k === S.kind)); $('#csort').value = S.sort;
     count();

@@ -827,3 +827,32 @@ textarea.inp { height: 90px; padding: 14px 16px; resize: vertical; }
 @media (prefers-reduced-motion: reduce) { #grain { animation: none; } }
 /* dark scrollbars and native controls everywhere (Windows showed white ones) */
 html { color-scheme: dark; scrollbar-color: #2c3630 transparent; }
+/* numbers that roll (A.roll) */
+.rl { display: inline-block; white-space: pre; }
+/* the app pages rise in as you scroll (any.js) */
+.ri { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .ri { opacity: 1; } }
+/* home: a gold hairline runs across each band as it comes into view, then fades; the notes under a section rise one by one */
+.sec.band::after { content: ''; position: absolute; top: 0; left: calc(50% - 50vw); right: calc(50% - 50vw); height: 1.5px; background: var(--gold); transform: scaleX(0); transform-origin: 0 50%; opacity: 0; pointer-events: none; z-index: 0; }
+.sec.band.lit::after { animation: bandrun 1.9s var(--ease) both; }
+@keyframes bandrun { 0% { transform: scaleX(0); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+.home .gk.rv > div { opacity: 0; transform: translateY(14px); transition: opacity .6s var(--ease), transform .6s var(--ease); }
+.home .gk.rv.vis > div { opacity: 1; transform: none; }
+.home .gk.rv.vis > div:nth-child(2) { transition-delay: .12s; } .home .gk.rv.vis > div:nth-child(3) { transition-delay: .24s; }
+@media (prefers-reduced-motion: reduce) { .sec.band.lit::after { animation: none; } .home .gk.rv > div { opacity: 1; transform: none; transition: none; } }
+/* phones: every control on the inner pages at least 44px to tap */
+@media (max-width: 640px) {
+  .tape .tt a { display: inline-flex; align-items: center; min-height: 44px; }
+  .cq input, .csel select, .srch.mini .bar input { min-height: 44px; }
+  .srch.mini .bar { height: 46px; }
+  .seg button, .cinchips button { min-height: 44px; min-width: 44px; }
+  .acts .cmpb, .acts .pairb { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; }
+  .empty a.ext, td a.ext { display: inline-flex; align-items: center; min-height: 44px; }
+  main nav a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 640px) {
+  td a.ext { min-width: 44px; justify-content: center; }
+  .hsrc a, dd a.ext, .mates a, .tcard a.ext { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 640px) { .empty a, .card a.ext, span > a.ext { display: inline-flex; align-items: center; min-height: 44px; } }
+@media (max-width: 640px) { span > a.ext { min-width: 44px; justify-content: center; } }

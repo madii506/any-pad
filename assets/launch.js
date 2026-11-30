@@ -11,11 +11,14 @@
   function fly(t, from) { if (A.RM || !from) return; const to = $('#pvPic'), a = from.getBoundingClientRect(), b = to.getBoundingClientRect(); if (!a.width || !b.width) return; const el = ANYI.el(t, 40); el.className += ' flyer'; el.style.left = a.left + 'px'; el.style.top = a.top + 'px'; document.body.append(el);
     el.animate([{ transform: 'translate(0,0) scale(1) rotate(0)', opacity: 1 }, { transform: `translate(${(b.left - a.left) * .55}px,${(b.top - a.top) * .55 - 90}px) scale(1.5) rotate(-14deg)`, opacity: 1, offset: .55 }, { transform: `translate(${b.left - a.left + b.width / 2 - 20}px,${b.top - a.top + b.height / 2 - 20}px) scale(.6) rotate(8deg)`, opacity: .2 }], { duration: 720, easing: 'cubic-bezier(.3,.7,.3,1)' }).onfinish = () => { el.remove(); to.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 360, easing: 'ease-out' }); }; }
   function pickThing(t, from) { fly(t, from); S.thing = t; $$('#pick button').forEach(b => b.classList.toggle('on', b.dataset.id === t.id)); history.replaceState(null, '', '?thing=' + encodeURIComponent(t.id));
-    if (!$('#name').value && !$('#ticker').value && t.cat !== 'money') { } preview(); }
+    if (!$('#name').value && !$('#ticker').value && t.cat !== 'money') { } preview();
+    if (!A.RM) { const pv = $('#pvPic'), card = $('#pvIcon') && $('#pvIcon').closest('.pvpair, .pvp, div');
+      if (pv) pv.animate([{ transform: 'scale(1)' }, { transform: 'scale(.9) rotate(-3deg)', offset: .35 }, { transform: 'scale(1.06) rotate(1.5deg)', offset: .7 }, { transform: 'none' }], { duration: 620, delay: from ? 520 : 0, easing: 'ease-out' });
+      if (card) card.animate([{ boxShadow: '0 0 0 0 rgba(227,192,106,0)', borderColor: 'rgba(227,192,106,.7)' }, { boxShadow: '0 0 0 0 rgba(227,192,106,0)' }], { duration: 1100, delay: from ? 560 : 0, easing: 'ease-out' }); } }
   function grid() { if (!S.c) return; const list = S.c.things.filter(t => (S.cat === 'all' || t.cat === S.cat) && t.price != null)
       .sort((a, b) => S.cat === 'money' || S.cat === 'all' ? (rank(a) - rank(b)) || a.name.localeCompare(b.name) : a.name.localeCompare(b.name)).slice(0, S.cat === 'all' ? 60 : 200);
     if (S.thing && !list.find(t => t.id === S.thing.id)) list.unshift(S.thing);
-    $('#pick').innerHTML = ''; for (const t of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = t.id; if (S.thing && S.thing.id === t.id) b.className = 'on'; b.append(ANYI.el(t, 34)); b.insertAdjacentHTML('beforeend', `<span><b>${esc(t.name)}</b><small>${esc(t.held ? 'held · ' + t.held.symbol : 'counted · ' + per(t))}</small></span>`); b.onclick = () => pickThing(t, b.querySelector('.ti')); $('#pick').append(b); } }
+    A.flipList($('#pick'), () => { $('#pick').innerHTML = ''; for (const t of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.id = t.id; if (S.thing && S.thing.id === t.id) b.className = 'on'; b.append(ANYI.el(t, 34)); b.insertAdjacentHTML('beforeend', `<span><b>${esc(t.name)}</b><small>${esc(t.held ? 'held · ' + t.held.symbol : 'counted · ' + per(t))}</small></span>`); b.onclick = () => pickThing(t, b.querySelector('.ti')); $('#pick').append(b); } }, ':scope > [data-id]'); }
   const rank = t => { const i = MAJOR.indexOf(t.id); return t.cat === 'money' ? (i < 0 ? 50 : i) : ({ everyday: 0, energy: 1, farm: 2, metals: 3, life: 4, stocks: 5, crypto: 6, memes: 7, coins: 8 })[t.cat] - 10; };
 
   function preview() {
@@ -27,9 +30,9 @@
     $('#pvIcon').innerHTML = ''; if (th) $('#pvIcon').append(ANYI.el(th, 44));
     $('#pvThing').textContent = th ? th.name : 'Pick something';
     $('#pvHow').innerHTML = th ? (th.held ? `<span class="held">Held for real</span> as ${esc(th.held.symbol)} · ${px(th.price)} per ${esc(per(th))}` : `<span class="counted">Counted</span> in ${esc(label(th))} · ${px(th.price)} per ${esc(per(th))}`) : 'Search, pick from the shelf, or paste a mint';
-    const b = Math.max(0, +$('#buy').value || 0); $('#cBuy').textContent = b ? A.num(b, 3) + ' SOL' : '—'; $('#cTot').textContent = '~' + A.num(0.02 + b, 3) + ' SOL';
+    const b = Math.max(0, +$('#buy').value || 0); A.roll($('#cBuy'), b ? A.num(b, 3) + ' SOL' : '—'); A.roll($('#cTot'), '~' + A.num(0.02 + b, 3) + ' SOL');
     const sol = S.c && S.c.sol.price; $('#cUnitN').textContent = th ? label(th) : 'the thing';
-    $('#cUnit').textContent = th && sol && th.price ? (b ? qty(b * sol / th.price) : '1 SOL = ' + qty(sol / th.price)) : '—';
+    A.roll($('#cUnit'), th && sol && th.price ? (b ? qty(b * sol / th.price) : '1 SOL = ' + qty(sol / th.price)) : '—');
     button();
   }
   function button() { const b = $('#go');

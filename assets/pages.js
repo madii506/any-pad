@@ -48,8 +48,8 @@
         $$('#tOther b[data-v]').forEach(b => io.observe(b)); }
       const solp = c && c.sol.price, line = solp && t.price ? `1 SOL = ${qty(solp / t.price)} ${label(t)} right now.` : `${t.name}, priced live.`;
       $('#tPost').href = 'https://x.com/intent/post?text=' + encodeURIComponent(`${line}\n\nLaunch a coin. Pair it to ${t.name}. Every trade stacks its pile.`) + '&url=' + encodeURIComponent(location.origin + '/thing?id=' + t.id);
-      $('#tPrice').textContent = px(t.price); $('#tPer').textContent = `per ${per(t)}${t.label ? ' · counted in ' + t.label : ''}`;
-      const sol = c && c.sol.price; $('#tSol').textContent = sol && t.price ? `${qty(sol / t.price)} ${label(t)}` : '—';
+      A.countTo($('#tPrice'), t.price, v => px(v), 1000); $('#tPer').textContent = `per ${per(t)}${t.label ? ' · counted in ' + t.label : ''}`;
+      const sol = c && c.sol.price; if (sol && t.price) A.countTo($('#tSol'), sol / t.price, v => `${qty(v)} ${label(t)}`, 1100); else $('#tSol').textContent = '—';
       $('#tSrc').textContent = t.src || '—'; $('#tAsOf').textContent = typeof t.asOf === 'number' ? new Date(t.asOf).toUTCString().slice(5, 22) + ' UTC' : (t.asOf || '—');
       $('#tHow').innerHTML = t.held ? `${how(t)} · <a class="ext" href="https://solscan.io/token/${esc(t.held.mint)}" target="_blank" rel="noopener">${short(t.held.mint)} ↗</a>` : `${how(t)}: USDC set aside, shown in ${esc(label(t))} at the live price`;
       const p = wh && (wh.piles || []).find(x => x.thing === t.id); $('#tPile').textContent = p && p.units != null ? `${qty(p.units)} ${label(t)}` : '0'; $('#tPileSub').textContent = p ? `from ${p.coins} coin${p.coins === 1 ? '' : 's'} · ${p.deposits} receipt${p.deposits === 1 ? '' : 's'}` : 'no rounds yet: the first one stacks it';
