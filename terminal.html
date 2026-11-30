@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ANY · Terminal</title>
+<meta name="description" content="Everything ANY can pair a coin to on one live board: every price, what one SOL buys, the day's moves, the coins launched on ANY and their piles.">
+<meta name="theme-color" content="#0f1311">
+<link rel="icon" type="image/png" sizes="32x32" href="/fav-32.png?v=59">
+<link rel="icon" type="image/png" sizes="64x64" href="/fav-64.png?v=59">
+<link rel="apple-touch-icon" href="/fav-180.png?v=59">
+<meta property="og:title" content="ANY · Terminal">
+<meta property="og:description" content="Everything ANY can pair a coin to on one live board: every price, what one SOL buys, the day's moves, the coins launched on ANY and their piles.">
+<meta property="og:image" content="https://any-pad.vercel.app/og.png?v=59">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://any-pad.vercel.app/og.png?v=59">
+<link rel="preload" href="/fonts/SpaceGrotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/any.css?v=59">
+<link rel="stylesheet" href="/assets/terminal.css?v=59">
+</head>
+<body data-page="terminal" class="term">
+<div id="grain" aria-hidden="true"></div>
+<nav class="nav"><div class="wrap in">
+  <a class="brand" href="/" aria-label="ANY home"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 39 32 30 28 21 10 30Z" fill="#8fa595"/><path d="M32 30 50 39 54 30 36 21Z" fill="#b9cbbd"/><path d="M14 39 32 30 50 39 32 48Z" fill="#070908"/><circle cx="33.6" cy="21.6" r="12.5" fill="#a8862f"/><circle cx="32" cy="20.5" r="12.5" fill="#e3c06a"/><g stroke="#0f1311" stroke-width="3.2" stroke-linecap="round"><path d="M32 14.5v12M26.8 17.5l10.4 6M37.2 17.5l-10.4 6"/></g><path d="M14 39 32 48 32 62 14 53Z" fill="#f2f1ec"/><path d="M32 48 50 39 50 53 32 62Z" fill="#a9bfae"/></svg><b>ANY</b></a>
+  <div class="links"><a href="/#pair">Pair</a><a href="/terminal">Terminal</a><a href="/catalog">Catalog</a><a href="/warehouse">Warehouse</a><a href="/coins">Coins</a><a href="/docs">Docs</a><a href="https://x.com/" id="xlink" target="_blank" rel="noopener">X</a><a class="mlaunch" href="/launch">Launch a coin →</a></div>
+  <div class="sp"></div>
+  <a class="solx" id="solx" href="/#units" title="What one SOL buys right now"><b>1 SOL =</b><span>…</span></a>
+  <button class="kbtn" id="srch" aria-label="Search everything ANY can pair to"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><kbd>⌘K</kbd></button>
+  <a class="btn sm nl" href="/launch">Launch</a>
+  <button class="btn sm ghost" data-connect>Connect</button>
+  <button class="menu" aria-label="Menu" aria-expanded="false"><i></i><i></i><i></i></button>
+</div></nav>
+
+<main class="tm">
+  <div class="tmbar" id="tmBar" aria-live="polite">
+    <span class="tlive" id="tLive"><i></i><b>Connecting…</b></span>
+    <span class="tstat"><small>SOL</small><b id="tSol">—</b><em id="tSolCh"></em></span>
+    <span class="tstat"><small>Priced</small><b id="tCount">—</b></span>
+    <span class="tstat"><small>Up today</small><b id="tUp" class="up">—</b></span>
+    <span class="tstat"><small>Down today</small><b id="tDn" class="dn">—</b></span>
+    <span class="tsp"></span>
+    <span class="tupd"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8"/><circle class="ring" id="tRing" cx="10" cy="10" r="8"/></svg><span id="tAgo">—</span></span>
+  </div>
+
+  <div class="tick ttape" id="tTape" aria-label="Prices"><div class="run"></div></div>
+
+  <div class="tmgrid">
+    <aside class="tmside" aria-label="Shelves">
+      <div class="tlab">Shelves</div>
+      <div class="tshelves" id="tShelves"></div>
+      <div class="tlab">Pile</div>
+      <div class="tseg" id="tKind"><button class="on" data-k="all">All</button><button data-k="held">Held</button><button data-k="counted">Counted</button></div>
+      <div class="tlab">Price in</div>
+      <div class="tseg" id="tBase"><button class="on" data-b="usd">USD</button><button data-b="sol">SOL</button></div>
+      <div class="tkeys"><span><kbd>/</kbd> search</span><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> pair it</span></div>
+    </aside>
+
+    <section class="tmboard" aria-label="The board">
+      <div class="tsearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg><input id="tQ" placeholder="Search the board: eggs, yen, Tesla, BONK…" autocomplete="off" spellcheck="false" aria-label="Search the board"><span class="tn" id="tN"></span><div class="tview" id="tView" role="group" aria-label="View"><button class="on" data-v="board" aria-label="Board">Board</button><button data-v="map" aria-label="Heat map">Map</button></div></div>
+      <div class="thead" role="row"><span></span><button data-s="name">Thing</button><button data-s="price" class="r">Price</button><button data-s="buys" class="r">1 SOL buys</button><button data-s="ch" class="r">24h</button><span class="r">Pile</span></div>
+      <div class="trows" id="tRows" role="grid" aria-label="Everything on the shelves"></div>
+      <i class="sweep" id="tSweep" aria-hidden="true"></i>
+    </section>
+
+    <section class="tmdet" id="tDet" aria-live="polite">
+      <button class="tx" id="tDetX" aria-label="Close">×</button>
+      <div class="tdin" id="tDetIn"><div class="tempty">Pick anything on the board.</div></div>
+    </section>
+  </div>
+
+  <div class="tmlow">
+    <section class="tpan" aria-label="Moving today"><div class="tph"><span class="tlab"><b>✱</b>Moving today</span><span class="tpchip">Live · 24h</span></div><div class="tmov" id="tMov"></div></section>
+    <section class="tpan" aria-label="Coins launched on ANY"><div class="tph"><span class="tlab"><b>✱</b>Launched on ANY</span><a class="tpchip" href="/coins">All coins →</a></div><div id="tCoins"></div></section>
+    <section class="tpan" aria-label="The piles"><div class="tph"><span class="tlab"><b>✱</b>The piles</span><a class="tpchip" href="/warehouse">Warehouse →</a></div><div id="tPiles"></div></section>
+  </div>
+</main>
+<script src="/assets/things.js?v=59"></script>
+<script src="/assets/any.js?v=59"></script>
+<script src="/assets/terminal.js?v=59"></script>
+</body>
+</html>
